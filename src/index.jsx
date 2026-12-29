@@ -1,65 +1,61 @@
 import { createRoot } from 'react-dom/client'
-import { useRef, useState } from 'react'
-import * as Tone from 'tone'
+import { useEffect, useState } from 'react'
 import SynthCard from './components/SynthCard/SynthCard.jsx'
+import MasterCard from './components/MasterCard/MasterCard.jsx'
 import { STEPS } from './components/Sequencer/pattern.js'
-
-import flowerSvg from './img/flowers.svg' with { type: 'text' }
-
+import { Player } from './music/player.js'
+import { rows, barsPerSection, sections } from './music/composition.js'
 import stemsSvg from './img/stems.svg' with { type: 'text' }
 import leavesSvg from './img/leaves.svg' with { type: 'text' }
-
-const bpm = 112
-const barMs = 4 * 60000 / bpm
-
-function card(name, number, tabPosition, svg, noteShape = 'pill') {
-  const key = name.toLowerCase()
-  const image = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
-  return {
-    title: name + ' Synth',
-    voice: 'Voice ' + number,
-    instrument: 'Bass',
-    tabPosition,
-    noteShape,
-    colors: {
-      background: 'var(--' + key + '-background)',
-      ink: 'var(--' + key + '-ink)',
-      accent: 'var(--' + key + '-accent)'
-    },
-    tabImage: image,
-    tabRepeat: 3,
-    ornament: { src: image, repeat: 12 },
-    description: 'Поставь ноты на сетке. Потяни ноту вправо, чтобы она звучала дольше.\n\nПередвигай круг, чтобы менять атаку и затухание звука. Отпусти его, и он плавно вернётся к своей траектории.'
-  }
-}
+import flowerSvg from './img/flowers.svg' with { type: 'text' }
 
 const cards = [
-  card('Stems', 1, 'left', stemsSvg),
-  card('Leaves', 2, 'center', leavesSvg, 'leaf'),
-  card('Flowers', 3, 'right', flowerSvg, 'flower')
-]
-
-function envelopePosition(time) {
-  const bar = time / barMs
-  return {
-    x: 0.5 - 0.5 * Math.cos(Math.PI * bar / 4),
-    y: 0.5 + 0.5 * Math.sin(Math.PI * bar / 2)
+  {
+    name: 'stems', title: 'Stems Synth', instrument: 'Bass', svg: stemsSvg,
+    tabPosition: 'left', noteShape: 'pill',
+    axes: ['Drive', 'Pulse'], labels: ['Плотность', 'Пульсация'],
+    description: 'Стебель держит ритм. Вправо — больше обертонов в басу, вверх — сильнее пульсация.'
+  },
+  {
+    name: 'leaves', title: 'Leaves Synth', instrument: 'Harmony', svg: leavesSvg,
+    tabPosition: 'center', noteShape: 'leaf',
+    axes: ['Chorus', 'Pan'], labels: ['Шелест', 'Размах'],
+    description: 'Листья заполняют паузы. Вправо — гуще шелест, вверх — шире движение между левым и правым каналами.'
+  },
+  {
+    name: 'flowers', title: 'Flowers Synth', instrument: 'Melody', svg: flowerSvg,
+    tabPosition: 'right', noteShape: 'flower',
+    axes: ['Echo', 'Feedback'], labels: ['Эхо', 'Повторы'],
+    description: 'Цветы вступают во второй части. Вправо — громче эхо, вверх — больше повторов после каждой ноты.'
   }
-}
+].map((card, i) => {
+  const image = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(card.svg)
+  const color = key => 'var(--' + card.name + '-' + key + ')'
+  return {
+    ...card, voice: 'Voice ' + (i + 1),
+    colors: { background: color('background'), ink: color('ink'), accent: color('accent') },
+    tabImage: image, tabRepeat: 3, ornament: { src: image, repeat: 12 }
+  }
+})
 
-function Voice({ config, track, step }) {
-  const [notes, setNotes] = useState(track.notes)
+function Voice({ config, player, frame }) {
+  const { name, axes, labels } = config
+  const { bar, step, section } = frame
+  const track = player.tracks[name]
   const [volume, setVolume] = useState(track.volume)
   const [cutoff, setCutoff] = useState(track.cutoff)
+  const [, redraw] = useState(0)
 
   return (
     <SynthCard
       {...config}
       sequencer={{
-        notes, currentStep: step, noteShape: config.noteShape,
+        notes: player.score[bar][name], rows: rows[name], currentStep: step,
+        noteShape: config.noteShape,
+        barLabel: 'Part ' + sections[section].numeral + ' · ' + (bar % barsPerSection + 1) + '/' + barsPerSection,
         onChange(next) {
-          track.notes = next
-          setNotes(next)
+          player.score[bar][name] = next
+          redraw(n => n + 1)
         }
       }}
       sliders={[
@@ -67,108 +63,61 @@ function Voice({ config, track, step }) {
           title: 'Volume', subtitle: 'Громкость', value: volume,
           unit: 'dB', min: -60, max: 0, step: 1,
           onChange(next) {
-            track.volume = next
             setVolume(next)
-            track.audio?.synth.volume.rampTo(next, 0.02)
+            player.setVoice(name, 'volume', next)
           }
         },
         {
           title: 'Cutoff', subtitle: 'Яркость', value: cutoff,
-          unit: 'Hz', min: 100, max: 12000, step: 100,
+          unit: 'Hz', min: 100, max: 12000, step: 50,
           onChange(next) {
-            track.cutoff = next
             setCutoff(next)
-            track.audio?.filter.frequency.rampTo(next, 0.02)
+            player.setVoice(name, 'cutoff', next)
           }
         }
       ]}
       surface={{
-        x: { title: 'Attack', subtitle: 'Атака', min: 0, max: 0.08, step: 0.001, unit: 's' },
-        y: { title: 'Release', subtitle: 'Затухание', min: 0, max: 0.8, step: 0.001, unit: 's' },
-        getPosition: envelopePosition,
-        returnMs: 2 * barMs,
-        onChange(attack, release) {
-          track.envelope = { attack, release }
-        }
+        x: { title: axes[0], subtitle: labels[0], min: 0, max: 100, step: 1 },
+        y: { title: axes[1], subtitle: labels[1], min: 0, max: name === 'flowers' ? 60 : 100, step: 1 },
+        columns: 5, rows: 5,
+        getPosition: () => player.point(name),
+        onMove: point => player.move(name, point),
+        onRelease: () => player.release(name)
       }}
     />
   )
 }
 
-function createTrack() {
-  return {
-    notes: [], volume: -20, cutoff: 6000,
-    envelope: { attack: 0.04, release: 0.4 },
-    audio: null
-  }
-}
-
 function App() {
-  const [tracks] = useState(() => cards.map(createTrack))
-  const [step, setStep] = useState(0)
-  const [playing, setPlaying] = useState(false)
-  const player = useRef(null)
+  const [player] = useState(() => new Player())
+  const [frame, setFrame] = useState(() => player.read())
+  const status = player.status
 
-  async function toggle() {
-    const transport = Tone.getTransport()
-    if (player.current !== null) {
-      transport.clear(player.current)
-      transport.stop()
-      player.current = null
-      for (const track of tracks) {
-        track.audio.synth.dispose()
-        track.audio.filter.dispose()
-        track.audio = null
+  useEffect(() => () => player.reset(), [player])
+  useEffect(() => {
+    if (status !== 'playing') return
+    let request
+    let last = -1
+    function update() {
+      const current = player.read()
+      const key = current.bar * STEPS + current.step
+      if (key !== last) {
+        setFrame(current)
+        last = key
       }
-      setPlaying(false)
-      setStep(0)
-      return
+      request = requestAnimationFrame(update)
     }
-
-    await Tone.start()
-    if (player.current !== null) return
-    transport.bpm.value = bpm
-    for (const track of tracks) {
-      const filter = new Tone.Filter(track.cutoff, 'lowpass').toDestination()
-      const synth = new Tone.PolySynth(Tone.Synth, {
-        volume: track.volume,
-        envelope: { ...track.envelope, decay: 0.04, sustain: 0.75 }
-      }).connect(filter)
-      track.audio = { synth, filter }
-    }
-
-    let index = 0
-    const id = transport.scheduleRepeat(time => {
-      const current = index
-      index = (index + 1) % STEPS
-      const duration = Tone.Time('16n').toSeconds()
-      for (const track of tracks) {
-        const { synth } = track.audio
-        synth.set({ envelope: track.envelope })
-        for (const n of track.notes) {
-          if (n.start === current) {
-            synth.triggerAttackRelease(n.pitch, duration * n.length, time)
-          }
-        }
-      }
-      Tone.getDraw().schedule(() => {
-        if (player.current === id) setStep(current)
-      }, time)
-    }, '16n')
-    player.current = id
-    setPlaying(true)
-    transport.start()
-  }
+    update()
+    return () => cancelAnimationFrame(request)
+  }, [player, status])
 
   return (
-    <>
-      <div className="voices">
-        {cards.map((config, index) => (
-          <Voice key={config.title} config={config} track={tracks[index]} step={step} />
-        ))}
-      </div>
-      <button className="transport" onClick={toggle}>{playing ? 'Stop' : 'Play'}</button>
-    </>
+    <div className="voices">
+      <MasterCard player={player} frame={frame} refresh={() => setFrame(player.read())} />
+      {cards.map(config => (
+        <Voice key={config.name} config={config} player={player} frame={frame} />
+      ))}
+    </div>
   )
 }
 

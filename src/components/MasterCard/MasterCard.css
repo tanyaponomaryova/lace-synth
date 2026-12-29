@@ -1,0 +1,102 @@
+.MasterCard {
+  container-type: inline-size;
+  --color-control: var(--master-active);
+  --color-note: var(--master-pad);
+  --color-grid-line: var(--master-grid);
+  --color-grid-dot: var(--master-pink);
+  --color-focus: var(--master-active);
+  --grid-accent-width: 1px;
+  color: var(--master-ink);
+  font-family: Monoid, monospace;
+  text-align: left;
+}
+
+.master-page {
+  display: grid;
+  grid-template-columns: 39% 54%;
+  justify-content: space-between;
+  padding: 16cqw 4cqw 12cqw 5cqw;
+  background: var(--master-paper);
+  /* Ten round holes, each with a straight opening at the top. */
+  mask:
+    radial-gradient(circle at 50% 4.8cqw, transparent 2.5cqw, black 2.65cqw) 0 0 / 10% 100% repeat-x,
+    linear-gradient(to right, black 40%, transparent 40% 60%, black 60%) 0 0 / 10% 4.8cqw repeat-x,
+    linear-gradient(black, black) 0 4.7cqw / 100% 100% no-repeat;
+  mask-composite: intersect, add;
+}
+
+.master-controls {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5cqw;
+}
+
+.master-controls header {
+  text-align: right;
+  min-height: 31cqw;
+}
+
+.master-controls h1 {
+  margin: 0;
+  font: 400 var(--card-title-size)/1 Sexsmith, monospace;
+  text-transform: uppercase;
+}
+
+.master-transport {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 3cqw;
+  gap: 1cqw;
+}
+
+.master-transport button {
+  cursor: pointer;
+  background: transparent;
+  color: var(--master-active);
+  text-transform: uppercase;
+  font: var(--master-button-size)/1 Monoid, monospace;
+}
+
+.master-transport button:hover {
+  color: var(--master-paper);
+  background: var(--master-active);
+}
+
+.transport {
+  width: 26cqw;
+  padding: 1.4cqw 0;
+  border: var(--grid-line-width) solid var(--master-pink);
+  border-radius: 100vw;
+}
+
+.restart {
+  display: grid;
+  place-items: center;
+  width: 8cqw;
+  height: 8cqw;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+}
+.restart svg { width: 70%; }
+.master-page button:focus-visible { outline: 2px solid var(--master-active); }
+.master-faders { margin-left: 7%; display: grid; gap: 1.6cqw; }
+.master-faders .slider-header { font-size: var(--card-slider-size); }
+.master-faders .slider-header label { column-gap: 3cqw; }
+.master-faders .slider-header output { font-size: 0.8em; }
+.master-faders .slider-track { margin-top: 0; color: var(--master-pink); }
+.master-faders .slider-track input { height: max(24px, 11cqw); }
+.master-faders .slider-track input { --color-control: var(--master-pink); }
+.master-controls .surface-body { margin: 0 1% 0 10%; }
+.master-controls .surface-heading { font-size: var(--master-axis-size); }
+.master-controls .surface-grid { margin: 3cqw 0 9cqw; }
+.master-controls .surface-axis { font-size: var(--master-tick-size); }
+.master-controls .surface-thumb { background: var(--master-pink); }
+.master-controls .surface-guides { color: var(--master-pink); }
+.master-controls .surface-grid::after { display: none; }
+.master-controls .surface-x[data-min] span { transform: translateX(-100%); }
+.master-controls .surface-x[data-max] span { transform: none; }
+.master-controls .surface-y[data-min] span { transform: none; }
+.master-controls .surface-y[data-max] span { transform: translateY(-100%); }

@@ -4,7 +4,13 @@
   font-family: Monoid, monospace;
   user-select: none;
 }
+.seq-location {
+  margin-right: auto;
+  font-size: var(--clear-button-font-size);
+}
+
 .seq-actions {
+  align-items: center;
   display: flex;
   justify-content: flex-end;
   padding: 1.5cqw 4cqw 0;

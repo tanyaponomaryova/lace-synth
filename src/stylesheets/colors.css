@@ -1,4 +1,10 @@
 :root {
+  --master-paper: #ecebea;
+  --master-ink: #686767;
+  --master-pink: #f984c5;
+  --master-active: #b6337d;
+  --master-grid: #f9cde6;
+  --master-pad: #fff;
   --color-studio: #4d4d4d;
   --stems-background: #E3E3E3;
   --stems-ink: #919191;

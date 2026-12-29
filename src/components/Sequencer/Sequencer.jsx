@@ -21,7 +21,7 @@ function FlowerNote({ length }) {
   )
 }
 
-export default function Sequencer({ notes, onChange, currentStep, rows = pitches, noteShape = 'pill' }) {
+export default function Sequencer({ notes, onChange, currentStep, barLabel, rows = pitches, noteShape = 'pill' }) {
   const drag = useRef(null)
   const [preview, setPreview] = useState(null)
   const visible = preview ?? notes
@@ -29,7 +29,7 @@ export default function Sequencer({ notes, onChange, currentStep, rows = pitches
   function begin(e, pitch, down) {
     if (drag.current || e.button !== 0 || !e.isPrimary) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { id: e.pointerId, pitch, down, moved: false }
+    drag.current = { id: e.pointerId, pitch, down, moved: false, notes, onChange }
     if (!noteAt(notes, pitch, down)) setPreview(edit(notes, pitch, down, down, false))
   }
 
@@ -40,10 +40,10 @@ export default function Sequencer({ notes, onChange, currentStep, rows = pitches
     const end = Math.max(0, Math.min(STEPS - 1,
       Math.floor((e.clientX - box.left) / box.width * STEPS)))
     d.moved ||= end !== d.down
-    const result = edit(notes, d.pitch, d.down, end, d.moved)
+    const result = edit(d.notes, d.pitch, d.down, end, d.moved)
     if (finish) {
       cancel()
-      onChange(result)
+      d.onChange(result)
     } else if (d.moved) setPreview(result)
   }
 
@@ -54,6 +54,7 @@ export default function Sequencer({ notes, onChange, currentStep, rows = pitches
 
   return <section className="Sequencer" aria-label="Секвенсор">
     <div className="seq-actions">
+      {barLabel && <span className="seq-location">{barLabel}</span>}
       <ClearButton onClick={() => {
         cancel()
         onChange([])

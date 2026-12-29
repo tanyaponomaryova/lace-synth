@@ -23,7 +23,8 @@ function Scale({ axis, count, direction }) {
     const value = axis.min + (axis.max - axis.min) * i / count
     return (
       <div key={i} className={'surface-axis surface-' + direction}
-        data-max={i === count || undefined} style={{ [side]: i > 0 && i < count ? 100 * i / count + '%' : position(i / count, count) }}>
+        data-min={i === 0 || undefined} data-max={i === count || undefined}
+        style={{ [side]: i > 0 && i < count ? 100 * i / count + '%' : position(i / count, count) }}>
         {i > 0 && i < count && <i className="surface-line" />}
         <span>{Number(value.toFixed(axis.precision ?? 3))}</span>
       </div>
@@ -33,9 +34,10 @@ function Scale({ axis, count, direction }) {
 
 // getPosition returns normalized coordinates. The axes convert them to sound parameters.
 export default function Surface({
-  x, y, columns = 8, rows = 8, thumbImage, getPosition, returnMs = 1500, onChange
+  x, y, columns = 8, rows = 8, thumbImage, getPosition, returnMs = 1500, onChange,
+  initialPosition = { x: 0.5, y: 0.5 }, onMove, onRelease
 }) {
-  const [point, setPoint] = useState({ x: 0.5, y: 0.5 })
+  const [point, setPoint] = useState(initialPosition)
   const hand = useRef(null)
   const returning = useRef(null)
   const thumb = useRef(null)
@@ -55,7 +57,8 @@ export default function Surface({
         const progress = release && returnMs > 0 ? (now - release.time) / returnMs : 1
         const next = progress < 1 ? blend(release.from, target, progress) : target
         if (progress >= 1) returning.current = null
-        setPoint({ x: clamp(next.x), y: clamp(next.y) })
+        setPoint(old => old.x === next.x && old.y === next.y
+          ? old : { x: clamp(next.x), y: clamp(next.y) })
       }
       frame = requestAnimationFrame(animate)
     }
@@ -68,6 +71,7 @@ export default function Surface({
     if (drag?.id !== event.pointerId) return
     drag.point = pointerPosition(event, event.currentTarget.getBoundingClientRect(), drag.offset, columns, rows)
     setPoint(drag.point)
+    onMove?.(drag.point)
   }
 
   function begin(event) {
@@ -84,7 +88,8 @@ export default function Surface({
 
   function release(event) {
     if (hand.current?.id !== event.pointerId) return
-    returning.current = { from: hand.current.point, time: performance.now() }
+    if (onRelease) onRelease()
+    else returning.current = { from: hand.current.point, time: performance.now() }
     hand.current = null
   }
 

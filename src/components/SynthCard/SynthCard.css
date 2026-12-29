@@ -226,7 +226,7 @@
   transform: translateY(-85%);
 }
 
-@container (max-width: 420px) {
+@container (max-width: 335px) {
   .card-controls {
     grid-template-columns: 100%;
     gap: 5cqw;
