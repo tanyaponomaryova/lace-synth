@@ -1,0 +1,4 @@
+.Description {
+  font-family: Monoid, monospace;
+  font-size: var(--description-font-size);
+}

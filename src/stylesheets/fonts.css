@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Sexsmith';
+  src: url('../fonts/sexsmith.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Monoid';
+  src: url('../fonts/Monoid-a0-a1-a3-al-ad-aa.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

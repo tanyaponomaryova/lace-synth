@@ -1,0 +1,152 @@
+.Surface {
+  container-type: inline-size;
+  color: var(--color-control);
+  font-family: Monoid, monospace;
+  user-select: none;
+}
+
+.surface-body {
+  margin: 0 5% 0 14%;
+}
+
+.surface-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2cqw;
+  font:
+    var(--surface-title-size) Monoid,
+    monospace;
+}
+
+.surface-heading small {
+  font-size: var(--surface-subtitle-size);
+}
+.surface-heading:last-child {
+  justify-content: flex-end;
+}
+
+.surface-grid {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 4cqw 0 9cqw;
+  touch-action: none;
+  cursor: crosshair;
+  background: var(--color-note);
+  border-radius: 7.5%;
+}
+
+.surface-axis,
+.surface-axis span,
+.surface-line,
+.surface-guides,
+.surface-grid::after {
+  position: absolute;
+  pointer-events: none;
+}
+
+.surface-axis {
+  font-size: var(--surface-tick-size);
+}
+
+.surface-x {
+  bottom: 0;
+  height: 100%;
+}
+.surface-y {
+  left: 0;
+  width: 100%;
+}
+.surface-x span {
+  left: 0;
+  top: 102%;
+  transform: translateX(-50%);
+}
+.surface-y span {
+  top: 0;
+  right: 103%;
+  transform: translateY(-50%);
+}
+
+.surface-line {
+  top: 0;
+  left: 0;
+  background: var(--color-grid-line);
+}
+
+.surface-x .surface-line {
+  height: 100%;
+  width: var(--grid-line-width);
+  transform: translateX(-50%);
+}
+
+.surface-y .surface-line {
+  width: 100%;
+  height: var(--grid-line-width);
+  transform: translateY(-50%);
+}
+
+/* Tile a dot at each interior crossing, leaving the outer edges clear. */
+.surface-grid::after {
+  content: '';
+  inset: calc(50% / var(--rows)) calc(50% / var(--columns));
+  background: radial-gradient(
+    circle,
+    var(--color-grid-dot) calc(var(--surface-dot-radius) - 0.4px),
+    transparent calc(var(--surface-dot-radius) + 0.4px)
+  );
+  background-size: calc(100% / max(1, var(--columns) - 1))
+    calc(100% / max(1, var(--rows) - 1));
+}
+
+.surface-guides {
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+}
+
+.surface-guides::before,
+.surface-guides::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+}
+
+.surface-guides::before {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: var(--grid-accent-width);
+  transform: translateY(-50%);
+}
+
+.surface-guides::after {
+  bottom: 0;
+  right: 0;
+  width: var(--grid-accent-width);
+  height: 100%;
+  transform: translateX(50%);
+}
+
+.surface-thumb {
+  z-index: 2;
+  transform: translate(-50%, 50%);
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-control);
+  cursor: grab;
+}
+
+.surface-grid:active .surface-thumb {
+  cursor: grabbing;
+}
+
+.surface-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}

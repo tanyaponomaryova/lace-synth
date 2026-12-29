@@ -1,0 +1,240 @@
+.SynthCard {
+  container-type: inline-size;
+  --card-tab-height: max(40px, 8cqw);
+  --card-overlap: 1px;
+  --card-texture-opacity: 0.85;
+  color: var(--card-ink);
+  text-align: left;
+  --color-control: var(--card-ink);
+  --color-note: var(--card-accent);
+  --color-focus: var(--card-ink);
+  --color-grid-dot: var(--card-ink);
+  --color-grid-line: color-mix(in srgb, var(--card-ink) 48%, transparent);
+  --color-cell-hover: color-mix(in srgb, var(--card-accent) 32%, transparent);
+  --grid-accent-width: var(--card-grid-accent-width);
+  --clear-button-font-size: var(--card-small-size);
+  --description-font-size: var(--card-copy-size);
+}
+
+.card-tab,
+.card-panel {
+  position: relative;
+  isolation: isolate;
+  background: var(--card-paper);
+}
+
+/* Both pieces sample the same card-wide texture. */
+.card-tab::after,
+.card-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: url('../../img/texture.png') center top / 100cqw auto repeat-y;
+  mix-blend-mode: overlay;
+  opacity: var(--card-texture-opacity);
+}
+
+.card-tab::after {
+  background-position-x: var(--tab-alignment, center);
+}
+
+.card-panel::after {
+  background-position-y: calc(var(--card-overlap) - var(--card-tab-height));
+}
+
+.card-tab {
+  appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  width: 37%;
+  height: var(--card-tab-height);
+  margin-inline: auto;
+  padding: 1cqw 4cqw 0 2.5cqw;
+  border: 0;
+  border-radius: 3cqw 3cqw 0 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.SynthCard[data-tab='right'] .card-tab {
+  --tab-alignment: right;
+  margin-right: 0;
+  border-top-right-radius: 8cqw;
+}
+
+.SynthCard[data-tab='left'] .card-tab {
+  --tab-alignment: left;
+  margin-left: 0;
+  border-top-left-radius: 8cqw;
+  padding-inline: 4cqw 2.5cqw;
+}
+
+.card-tab[aria-expanded='false'] {
+  border-bottom-left-radius: 3cqw;
+  border-bottom-right-radius: 3cqw;
+}
+
+.card-tab .Ornament {
+  flex: 1;
+}
+
+.card-toggle {
+  position: relative;
+  width: 5cqw;
+  height: 2.4cqw;
+  border-radius: 100vw;
+  border: var(--grid-line-width) solid currentColor;
+}
+
+.card-toggle::before,
+.card-tab[aria-expanded='false'] .card-toggle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48%;
+  height: var(--grid-line-width);
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.card-tab[aria-expanded='false'] .card-toggle::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.card-tab:hover .card-toggle {
+  background: var(--card-accent);
+}
+.card-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.card-panel {
+  /* Overlap prevents subpixel gaps when zooming. */
+  margin-top: calc(-1 * var(--card-overlap));
+  border-radius: 3cqw;
+  padding: 4cqw 0 6cqw;
+}
+
+.SynthCard[data-tab='left'] .card-panel {
+  border-top-left-radius: 0;
+}
+.SynthCard[data-tab='right'] .card-panel {
+  border-top-right-radius: 0;
+}
+
+.card-header {
+  margin: 0 10.5% 2cqw 6.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  text-transform: uppercase;
+}
+
+.card-header h2 {
+  margin: 0;
+  font:
+    400 var(--card-title-size)/1 Sexsmith,
+    monospace;
+}
+
+.card-header .Description {
+  margin: 0;
+  flex: none;
+  text-align: right;
+  font-size: var(--card-small-size);
+  line-height: 1.9;
+}
+
+.card-panel > .Ornament {
+  margin: 0 10.5% 0 6.5%;
+}
+.card-panel .Sequencer {
+  width: 91%;
+  margin: 0 3% 0 1%;
+}
+.card-panel .ClearButton {
+  color: var(--card-ink);
+}
+.card-panel .ClearButton:hover {
+  border-color: currentColor;
+}
+
+.card-controls {
+  display: grid;
+  grid-template-columns: 46% 52%;
+  gap: 2%;
+  align-items: start;
+  margin: 5cqw 4% 4cqw 8%;
+}
+
+.card-parameters {
+  display: grid;
+  align-self: stretch;
+  grid-template-rows: auto auto 1fr;
+  gap: 2.5cqw;
+}
+
+.card-parameters .Description {
+  align-self: end;
+  white-space: pre-line;
+  text-transform: uppercase;
+  line-height: 1.32;
+  margin: 3cqw 0 0;
+}
+
+.card-parameters .slider-header {
+  font-size: var(--card-slider-size);
+}
+.card-parameters .slider-header label {
+  column-gap: 3cqw;
+}
+.card-parameters .slider-header output {
+  font-size: 0.72em;
+}
+.card-parameters .slider-track {
+  margin-top: 0;
+}
+.card-parameters .slider-track input {
+  height: max(26px, 12cqw);
+}
+
+.card-controls .surface-body {
+  margin: 0 4% 0 10%;
+}
+.card-controls .surface-heading {
+  font-size: var(--card-axis-size);
+}
+.card-controls .surface-axis {
+  font-size: var(--card-tick-size);
+}
+.card-controls .surface-grid {
+  margin: 3cqw 0 9cqw;
+}
+
+.card-controls .surface-x[data-max] span {
+  transform: translateX(0);
+}
+.card-controls .surface-y[data-max] span {
+  transform: translateY(-85%);
+}
+
+@container (max-width: 420px) {
+  .card-controls {
+    grid-template-columns: 100%;
+    gap: 5cqw;
+  }
+  .card-parameters .Description {
+    margin-top: 0;
+  }
+  .card-controls .Surface {
+    width: 95%;
+  }
+}

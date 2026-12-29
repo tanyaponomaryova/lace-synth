@@ -1,0 +1,21 @@
+:root {
+  --color-studio: #4d4d4d;
+  --stems-background: #E3E3E3;
+  --stems-ink: #919191;
+  --stems-accent: #B7C2D0;
+  --leaves-background: #2B3913;
+  --leaves-ink: #F6FFD4;
+  --leaves-accent: #C7D779;
+  --flowers-background: #f5adcf;
+  --flowers-ink: #68354e;
+  --flowers-accent: #f66fb1;
+  --color-background: #e4e4e4;
+  --color-control: #919191;
+  --color-focus: #687c99;
+  --color-grid-line: #aaa;
+  --color-grid-dot: #939393;
+  --color-cell-hover: #8498b41a;
+  --color-note: #b7c3d2;
+  --color-transport-text: #555;
+  --color-transport-border: #999;
+}

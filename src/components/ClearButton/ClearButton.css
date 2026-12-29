@@ -1,0 +1,12 @@
+.ClearButton {
+  font: var(--clear-button-font-size) Monoid, monospace;
+  color: var(--color-control);
+  background: transparent;
+  border: var(--grid-line-width) solid var(--color-grid-line);
+  border-radius: 2em;
+  padding: 0.45em 1em;
+  cursor: pointer;
+}
+
+.ClearButton:hover { color: var(--color-focus); }
+.ClearButton:focus-visible { outline: 2px solid var(--color-focus); }

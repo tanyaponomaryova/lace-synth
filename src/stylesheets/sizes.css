@@ -1,0 +1,21 @@
+:root {
+  --card-title-size: 10cqw;
+  --card-small-size: max(10px, 1.8cqw);
+  --card-copy-size: max(11px, 1.9cqw);
+  --card-slider-size: 6cqw;
+  --card-axis-size: 4.7cqw;
+  --card-tick-size: 2.85cqw;
+  --card-grid-accent-width: clamp(2px, 0.8vw, 5px);
+  --ornament-height: 3.5cqw;
+  --transport-size: 16px;
+  --clear-button-font-size: 16px;
+  --description-font-size: 16px;
+  --grid-line-width: 1px;
+  --grid-accent-width: clamp(3px, 0.95vw, 10.45px);
+  --sequencer-dot-radius: 0.25cqw;
+  --surface-dot-radius: 0.48cqw;
+  --sequencer-label-size: 1.94cqw;
+  --surface-title-size: 5.4cqw;
+  --surface-subtitle-size: 0.68em;
+  --surface-tick-size: 2.45cqw;
+}

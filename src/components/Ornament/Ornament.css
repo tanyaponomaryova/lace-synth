@@ -1,0 +1,13 @@
+.Ornament {
+  display: flex;
+  height: var(--ornament-height);
+  pointer-events: none;
+}
+
+.Ornament > span {
+  flex: 1;
+  background: currentColor;
+  mask-position: center;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+}

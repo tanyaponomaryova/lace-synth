@@ -1,0 +1,119 @@
+.Sequencer {
+  container-type: inline-size;
+  color: var(--color-control);
+  font-family: Monoid, monospace;
+  user-select: none;
+}
+.seq-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1.5cqw 4cqw 0;
+}
+.seq-grid {
+  position: relative;
+  margin: 3.8cqw 4cqw 6cqw 8cqw;
+  --unit: calc(88cqw / var(--steps));
+  font-size: var(--sequencer-label-size);
+  touch-action: none;
+  background:
+    linear-gradient(
+      to right,
+      var(--color-grid-line) var(--grid-line-width),
+      transparent var(--grid-line-width)
+    ),
+    linear-gradient(
+      to bottom,
+      var(--color-grid-line) var(--grid-line-width),
+      transparent var(--grid-line-width)
+    );
+  background-size: var(--unit) var(--unit);
+  box-shadow: inset calc(-1 * var(--grid-line-width))
+    calc(-1 * var(--grid-line-width)) var(--color-grid-line);
+}
+.seq-grid::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--unit) / -2);
+  background: radial-gradient(
+      circle,
+      var(--color-grid-dot) calc(var(--sequencer-dot-radius) - 0.4px),
+      transparent calc(var(--sequencer-dot-radius) + 0.4px)
+    )
+    0 0 / var(--unit) var(--unit);
+  pointer-events: none;
+}
+.seq-row {
+  display: flex;
+  position: relative;
+  height: var(--unit);
+}
+.seq-row button {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.seq-row button:hover {
+  background: var(--color-cell-hover);
+}
+.seq-row button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.seq-label {
+  position: absolute;
+  right: 102.4%;
+  align-self: center;
+}
+.seq-number,
+.seq-bar,
+.seq-pointer,
+.seq-note {
+  position: absolute;
+  pointer-events: none;
+}
+.seq-number {
+  top: 104%;
+  transform: translateX(-50%);
+}
+.seq-bar {
+  top: -0.2cqw;
+  bottom: -0.2cqw;
+  width: var(--grid-accent-width);
+  border-radius: 1cqw;
+  transform: translateX(-50%);
+  background: currentColor;
+}
+.seq-pointer {
+  width: 2.3cqw;
+  bottom: 101%;
+  transform: translateX(-50%);
+  fill: currentColor;
+}
+.seq-note {
+  --inset: 0.25;
+  left: calc((var(--x) + var(--inset)) * var(--unit));
+  top: calc((var(--y) + var(--inset)) * var(--unit));
+  width: calc((var(--length) - 2 * var(--inset)) * var(--unit));
+  height: calc((1 - 2 * var(--inset)) * var(--unit));
+  background: var(--color-note);
+  border-radius: 100vw;
+}
+
+.seq-note[data-shape='leaf'] {
+  --inset: 0.1;
+  border-radius: var(--unit) 0;
+}
+
+.seq-note[data-shape='flower'] {
+  --inset: 0;
+  background: transparent;
+  fill: var(--color-note);
+}
+
+.seq-note svg {
+  display: block;
+}
