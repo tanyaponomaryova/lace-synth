@@ -10,13 +10,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 0 0 2cqw 4.7cqw;
+  padding: 0 0 1cqw 3.8cqw;
   border: 0;
   color: inherit;
   background: transparent;
   cursor: pointer;
   text-align: left;
-  font: var(--master-copy-size)/1.4 Monoid, monospace;
+  font: var(--master-copy-size)/1.26 Monoid, monospace;
   text-transform: uppercase;
 }
 
@@ -43,17 +43,17 @@
 .part-number {
   font: 400 var(--master-part-size)/1.1 Sexsmith, monospace;
   text-transform: none;
-  margin-bottom: 2.3cqw;
+  margin-bottom: 0.9cqw;
 }
 
 .ProgressBar strong {
   font-weight: normal;
   letter-spacing: 0.06em;
-  margin-bottom: 1cqw;
+  margin-bottom: 0.4cqw;
 }
 
 .part-caption { text-wrap: pretty; }
-.part-cue { margin-top: 2cqw; color: var(--master-active); }
+.part-cue { margin-top: 1cqw; color: var(--master-active); }
 .ProgressBar button:is([aria-current], [data-pending], :hover) .part-number {
   color: var(--master-active);
 }
@@ -62,7 +62,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 3.2cqw;
+  width: 2.8cqw;
   aspect-ratio: 1;
   background: var(--master-ink);
   border-radius: 50%;

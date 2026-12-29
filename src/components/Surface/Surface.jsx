@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { memo, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { axisValue, blend, center, clamp, pointerPosition, thumbSize } from './geometry.js'
 import './Surface.css'
 
@@ -16,7 +16,7 @@ function position(fraction, count) {
   return center(fraction, count) * 100 + '%'
 }
 
-function Scale({ axis, count, direction }) {
+const Scale = memo(function Scale({ axis, count, direction }) {
   const side = direction === 'x' ? 'left' : 'bottom'
   return Array.from({ length: count + 1 }, (_, i) => {
     if (i === 0 && axis.min === 0) return null
@@ -30,7 +30,7 @@ function Scale({ axis, count, direction }) {
       </div>
     )
   })
-}
+})
 
 // getPosition returns normalized coordinates. The axes convert them to sound parameters.
 export default function Surface({
@@ -50,8 +50,11 @@ export default function Surface({
   useEffect(() => {
     if (!getPosition) return
     let frame
+    let last = -Infinity
     function animate(now) {
-      if (!hand.current) {
+      // Automated motion is slow. Keep direct pointer input at full speed.
+      if (!hand.current && now - last >= 32) {
+        last = now
         const target = getPosition(now)
         const release = returning.current
         const progress = release && returnMs > 0 ? (now - release.time) / returnMs : 1

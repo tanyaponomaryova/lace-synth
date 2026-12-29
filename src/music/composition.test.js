@@ -1,13 +1,14 @@
 import { test, expect } from 'bun:test'
 import { STEPS } from '../components/Sequencer/pattern.js'
-import { createScore, locate, rows, sectionSteps, totalSteps, voices } from './composition.js'
+import { barsPerSection, createScore, locate, rows, sections, sectionSteps, totalSteps, voices } from './composition.js'
 import { Timeline, effectPosition, intensity } from './arrangement.js'
 
-test('all 32 bars fit the editable grids, with no overlapping same-pitch notes', () => {
+test('all 64 bars fit the editable grids, with no overlapping same-pitch notes', () => {
   const score = createScore()
-  expect(score).toHaveLength(32)
+  expect(score).toHaveLength(64)
+  expect(score.length * STEPS).toBe(totalSteps)
   for (const name of voices) {
-    expect(new Set(rows[name]).size).toBe(8)
+    expect(new Set(rows[name]).size).toBe({ stems: 9, leaves: 16, flowers: 7 }[name])
     for (const [bar, notes] of score.entries()) {
       const occupied = new Set()
       for (const { pitch, start, length } of notes[name]) {
@@ -26,23 +27,38 @@ test('all 32 bars fit the editable grids, with no overlapping same-pitch notes',
   }
 })
 
-test('flowers enter in II, peak in III, then give way to a final rest', () => {
+test('flowers enter in II, peak in III, resolve on a sustained chord', () => {
   const score = createScore()
-  const counts = [0, 8, 16, 24].map(offset =>
-    score.slice(offset, offset + 8).flatMap(bar => bar.flowers).length)
+  const counts = sections.map((_, i) =>
+    score.slice(i * barsPerSection, (i + 1) * barsPerSection).flatMap(bar => bar.flowers).length)
   expect(counts[0]).toBe(0)
   expect(counts[1]).toBeGreaterThan(0)
   expect(counts[2]).toBeGreaterThan(counts[1])
   expect(counts[3]).toBeLessThan(counts[1])
-  const final = Object.values(score.at(-1)).flat()
-  expect(Math.max(...final.map(note => note.start + note.length))).toBeLessThanOrEqual(6)
+  expect(score.findIndex(bar => bar.leaves.length)).toBe(12)
+  expect(score.findIndex(bar => bar.flowers.length)).toBe(24)
+  expect(score.every(bar => bar.stems.some(n => n.pitch === 'C1'))).toBe(true)
+  const final = Object.values(score.at(-1)).flat().filter(n => n.pitch !== 'C1')
+  expect(final.every(n => n.start === 0 && n.length === STEPS)).toBe(true)
   score[0].stems.splice(0)
   expect(createScore()[0].stems.length).toBeGreaterThan(0)
 })
 
+test('every voice has valid dynamics for all 64 bars, even where users can add notes', () => {
+  for (const name of voices) {
+    for (let bar = 0; bar < totalSteps / STEPS; bar++) {
+      const gain = intensity(name, bar, 0)
+      expect(gain > 0 && gain <= 1).toBe(true)
+    }
+  }
+  expect(intensity('stems', 15, 0)).toBeCloseTo(0.72)
+  expect(intensity('stems', 16, 0)).toBeCloseTo(0.87)
+  expect(intensity('flowers', 63, 0)).toBeCloseTo(0.25)
+})
+
 test('the playhead and the scheduler agree across the loop and the last queued jump wins', () => {
   const t = new Timeline(3)
-  expect(locate(t.position(0))).toEqual({ section: 3, bar: 24, step: 0, progress: 0.75 })
+  expect(locate(t.position(0))).toEqual({ section: 3, bar: 48, step: 0, progress: 0.75 })
   expect(t.position(sectionSteps)).toBe(0)
   t.queue(1, 3.75)
   t.queue(2, 15.1)

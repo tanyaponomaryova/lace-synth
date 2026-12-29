@@ -74,11 +74,6 @@
   padding-inline: 4cqw 2.5cqw;
 }
 
-.card-tab[aria-expanded='false'] {
-  border-bottom-left-radius: 3cqw;
-  border-bottom-right-radius: 3cqw;
-}
-
 .card-tab .Ornament {
   flex: 1;
 }
@@ -91,8 +86,7 @@
   border: var(--grid-line-width) solid currentColor;
 }
 
-.card-toggle::before,
-.card-tab[aria-expanded='false'] .card-toggle::after {
+.card-toggle::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -101,10 +95,6 @@
   height: var(--grid-line-width);
   background: currentColor;
   transform: translate(-50%, -50%);
-}
-
-.card-tab[aria-expanded='false'] .card-toggle::after {
-  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .card-tab:hover .card-toggle {
@@ -130,7 +120,7 @@
 }
 
 .card-header {
-  margin: 0 10.5% 2cqw 6.5%;
+  margin: 0 6.5% 2cqw 6.5%;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -154,16 +144,16 @@
 }
 
 .card-panel > .Ornament {
-  margin: 0 10.5% 0 6.5%;
+  margin: 0 6.5% 0 6.5%;
 }
 .card-panel .Sequencer {
-  width: 91%;
+  width: 96%;
   margin: 0 3% 0 1%;
 }
-.card-panel .ClearButton {
+.card-panel .outline-button {
   color: var(--card-ink);
 }
-.card-panel .ClearButton:hover {
+.card-panel .outline-button:hover {
   border-color: currentColor;
 }
 

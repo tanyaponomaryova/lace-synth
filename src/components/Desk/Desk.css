@@ -1,0 +1,121 @@
+.voices {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  isolation: isolate;
+  user-select: none;
+  touch-action: none;
+}
+
+.desk-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 420px;
+  transform-origin: top left;
+  transition: transform 0.5s cubic-bezier(.22, .7, .23, 1), translate 0.5s cubic-bezier(.22, .7, .23, 1);
+  cursor: grab;
+  z-index: var(--layer);
+}
+
+.desk-card[data-dragging] { transition: none; }
+.desk-card[data-dragging],
+.desk-card[data-dragging] * { cursor: grabbing; }
+.voices :is(.Slider, .Surface, .Sequencer, .ProgressBar) { cursor: auto; }
+.voices .card-tab { cursor: grab; }
+.voices .card-toggle { cursor: pointer; }
+
+/* Pass clicks in the empty space beside a tab to the paper behind it. */
+.desk-card:has(.SynthCard),
+.desk-card[data-docked] { pointer-events: none; }
+.desk-card:not([data-docked]) :is(.card-tab, .card-panel) { pointer-events: auto; }
+
+.sheet-toggle {
+  position: absolute;
+  z-index: 2;
+  right: 3cqw;
+  top: 8cqw;
+  padding: 2cqw 1cqw;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.sheet-toggle .card-toggle { display: block; }
+.sheet-toggle:hover .card-toggle { background: var(--master-pink); }
+
+.desk-card[data-docked] {
+  transition-duration: 0.5s, 0.25s;
+  z-index: 20;
+}
+
+.desk-card[data-docked] .sheet-toggle { visibility: hidden; }
+
+/* Avoid lifting the sheet as it passes under the pointer on its way down. */
+@keyframes dock-arrival {
+  from, to { pointer-events: none; }
+}
+
+.restore-card {
+  animation: dock-arrival 0.5s;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+[data-id="stems"] { --tab-start: 0%; }
+[data-id="leaves"] { --tab-start: 31.5%; }
+[data-id="flowers"] { --tab-start: 63%; }
+
+.desk-card:has(.SynthCard) .restore-card {
+  clip-path: polygon(var(--tab-start) 0, calc(var(--tab-start) + 37%) 0,
+    calc(var(--tab-start) + 37%) 40px, 100% 40px, 100% 100%, 0 100%, 0 40px, var(--tab-start) 40px);
+}
+
+.desk-card:has(.restore-card:focus-visible) {
+  translate: 0 var(--lift);
+  z-index: 21;
+}
+@media (hover: hover) {
+  .desk-card:has(.restore-card:hover) {
+    translate: 0 var(--lift);
+    z-index: 21;
+  }
+}
+
+.desk-actions {
+  position: fixed;
+  bottom: 2.5vmin;
+  left: 2.5vmin;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.8em;
+  font-size: clamp(11px, 0.92vw, 18px);
+  --color-control: var(--studio-ink);
+  --color-grid-line: var(--studio-ink);
+  --color-focus: var(--studio-ink);
+  --clear-button-font-size: 1em;
+}
+
+.desk-actions .outline-button:hover {
+  background: var(--studio-ink);
+  color: var(--color-studio);
+}
+
+@media (max-width: 719px) {
+  .desk-actions {
+    flex-direction: row;
+    bottom: calc(2.5vmin + 4vmin);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-card { transition: none; }
+  .restore-card { animation: none; }
+}

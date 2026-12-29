@@ -17,12 +17,7 @@
   justify-content: space-between;
   padding: 16cqw 4cqw 12cqw 5cqw;
   background: var(--master-paper);
-  /* Ten round holes, each with a straight opening at the top. */
-  mask:
-    radial-gradient(circle at 50% 4.8cqw, transparent 2.5cqw, black 2.65cqw) 0 0 / 10% 100% repeat-x,
-    linear-gradient(to right, black 40%, transparent 40% 60%, black 60%) 0 0 / 10% 4.8cqw repeat-x,
-    linear-gradient(black, black) 0 4.7cqw / 100% 100% no-repeat;
-  mask-composite: intersect, add;
+  --paper-texture: url('../../img/texture-2.jpg');
 }
 
 .master-controls {
@@ -37,7 +32,7 @@
   min-height: 31cqw;
 }
 
-.master-controls h1 {
+.master-controls h2 {
   margin: 0;
   font: 400 var(--card-title-size)/1 Sexsmith, monospace;
   text-transform: uppercase;

@@ -1,8 +1,12 @@
+import Lace from './components/Lace/Lace.jsx'
+import { leafRange } from './music/presets.js'
+import Desk from './components/Desk/Desk.jsx'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import SynthCard from './components/SynthCard/SynthCard.jsx'
+import TitleCard from './components/TitleCard/TitleCard.jsx'
 import MasterCard from './components/MasterCard/MasterCard.jsx'
-import { STEPS } from './components/Sequencer/pattern.js'
+import { createPlayhead } from './music/playhead.js'
 import { Player } from './music/player.js'
 import { rows, barsPerSection, sections } from './music/composition.js'
 import stemsSvg from './img/stems.svg' with { type: 'text' }
@@ -13,20 +17,20 @@ const cards = [
   {
     name: 'stems', title: 'Stems Synth', instrument: 'Bass', svg: stemsSvg,
     tabPosition: 'left', noteShape: 'pill',
-    axes: ['Drive', 'Pulse'], labels: ['Плотность', 'Пульсация'],
-    description: 'Стебель держит ритм. Вправо — больше обертонов в басу, вверх — сильнее пульсация.'
+    axes: ['Vibrato', 'Tremolo'], labels: ['Изгиб', 'Пульсация'],
+    description: 'Ноты баса направляют стебель. Cutoff меняет толщину, вибрато изгибает линию, тремоло задаёт пульсацию. C1 — бочка.'
   },
   {
     name: 'leaves', title: 'Leaves Synth', instrument: 'Harmony', svg: leavesSvg,
     tabPosition: 'center', noteShape: 'leaf',
-    axes: ['Chorus', 'Pan'], labels: ['Шелест', 'Размах'],
-    description: 'Листья заполняют паузы. Вправо — гуще шелест, вверх — шире движение между левым и правым каналами.'
+    axes: ['Decay', 'Release'], labels: ['Ширина · с', 'Длина · с'],
+    description: 'Каждая нота даёт лист, аккорд — пучок листьев. Cutoff задаёт размер. Чем дольше затухает звук, тем шире и длиннее лист.'
   },
   {
     name: 'flowers', title: 'Flowers Synth', instrument: 'Melody', svg: flowerSvg,
     tabPosition: 'right', noteShape: 'flower',
     axes: ['Echo', 'Feedback'], labels: ['Эхо', 'Повторы'],
-    description: 'Цветы вступают во второй части. Вправо — громче эхо, вверх — больше повторов после каждой ноты.'
+    description: 'За два такта каждая нота добавляет лепесток. Долгие ноты вытягивают лепестки. Эхо создаёт рядом маленькие цветы.'
   }
 ].map((card, i) => {
   const image = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(card.svg)
@@ -38,9 +42,10 @@ const cards = [
   }
 })
 
-function Voice({ config, player, frame }) {
+function Voice({ config, player, frame, playhead }) {
   const { name, axes, labels } = config
-  const { bar, step, section } = frame
+  const { bar, section } = frame
+  const isLeaf = name === 'leaves'
   const track = player.tracks[name]
   const [volume, setVolume] = useState(track.volume)
   const [cutoff, setCutoff] = useState(track.cutoff)
@@ -50,7 +55,7 @@ function Voice({ config, player, frame }) {
     <SynthCard
       {...config}
       sequencer={{
-        notes: player.score[bar][name], rows: rows[name], currentStep: step,
+        notes: player.score[bar][name], rows: rows[name], playhead,
         noteShape: config.noteShape,
         barLabel: 'Part ' + sections[section].numeral + ' · ' + (bar % barsPerSection + 1) + '/' + barsPerSection,
         onChange(next) {
@@ -77,8 +82,8 @@ function Voice({ config, player, frame }) {
         }
       ]}
       surface={{
-        x: { title: axes[0], subtitle: labels[0], min: 0, max: 100, step: 1 },
-        y: { title: axes[1], subtitle: labels[1], min: 0, max: name === 'flowers' ? 60 : 100, step: 1 },
+        x: { title: axes[0], subtitle: labels[0], min: 0, max: isLeaf ? leafRange.decay : 100, step: isLeaf ? 0.01 : 1 },
+        y: { title: axes[1], subtitle: labels[1], min: 0, max: isLeaf ? leafRange.release : name === 'flowers' ? 60 : 100, step: isLeaf ? 0.01 : 1 },
         columns: 5, rows: 5,
         getPosition: () => player.point(name),
         onMove: point => player.move(name, point),
@@ -90,6 +95,7 @@ function Voice({ config, player, frame }) {
 
 function App() {
   const [player] = useState(() => new Player())
+  const [playhead] = useState(createPlayhead)
   const [frame, setFrame] = useState(() => player.read())
   const status = player.status
 
@@ -97,27 +103,37 @@ function App() {
   useEffect(() => {
     if (status !== 'playing') return
     let request
-    let last = -1
     function update() {
       const current = player.read()
-      const key = current.bar * STEPS + current.step
-      if (key !== last) {
-        setFrame(current)
-        last = key
-      }
+      playhead.set(current.step)
+      if (current.bar !== frame.bar) setFrame(current)
       request = requestAnimationFrame(update)
     }
     update()
     return () => cancelAnimationFrame(request)
-  }, [player, status])
+  }, [player, status, playhead, frame.bar])
+
+  function refresh() {
+    const current = player.read()
+    playhead.set(current.step)
+    setFrame(current)
+  }
 
   return (
-    <div className="voices">
-      <MasterCard player={player} frame={frame} refresh={() => setFrame(player.read())} />
-      {cards.map(config => (
-        <Voice key={config.name} config={config} player={player} frame={frame} />
-      ))}
-    </div>
+    <>
+      <Lace player={player} />
+      <Desk items={[
+        {
+          id: 'master', title: 'Master',
+          content: <MasterCard player={player} frame={frame} refresh={refresh} />
+        },
+        ...cards.map(config => ({
+          id: config.name, title: config.title,
+          content: <Voice config={config} player={player} frame={frame} playhead={playhead} />
+        })),
+        { id: 'title', title: 'Lace Synth', content: <TitleCard /> }
+      ]} />
+    </>
   )
 }
 

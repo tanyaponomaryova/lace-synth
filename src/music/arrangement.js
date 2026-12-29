@@ -1,4 +1,5 @@
-import { sectionSteps, totalSteps } from './composition.js'
+import { surfaceDefault } from './presets.js'
+import { barsPerSection, sections, sectionSteps, totalSteps } from './composition.js'
 import { STEPS } from '../components/Sequencer/pattern.js'
 import { blend, clamp } from '../components/Surface/geometry.js'
 
@@ -26,7 +27,7 @@ export class Timeline {
   }
 }
 
-// Dynamics per bar, independent of the three user faders.
+// Eight dynamic control points per section, independent of the user faders.
 const levels = {
   stems:   [.47,.52,.57,.60,.63,.66,.68,.72, .87,.83,.88,.86,.92,.89,.92,.95, .98,.94,.96,.96,1,.97,.96,.82, .76,.71,.67,.62,.56,.52,.43,.28],
   leaves:  [.21,.27,.31,.36,.38,.43,.47,.54, .58,.56,.61,.58,.64,.65,.68,.72, .81,.78,.84,.76,.86,.82,.83,.68, .59,.56,.51,.47,.42,.37,.31,.22],
@@ -35,18 +36,21 @@ const levels = {
 
 export function intensity(name, bar, step) {
   const accent = step % 8 === 0 ? 1 : step % 4 === 0 ? 0.94 : step % 2 === 0 ? 0.87 : 0.77
-  return levels[name][bar] * accent
+  const curve = levels[name]
+  const count = curve.length / sections.length
+  const offset = Math.floor(bar / barsPerSection) * count
+  const t = (bar % barsPerSection) / Math.max(1, barsPerSection - 1) * (count - 1)
+  const low = curve[offset + Math.floor(t)]
+  const high = curve[offset + Math.ceil(t)]
+  return (low + (high - low) * (t - Math.floor(t))) * accent
 }
 
 function autoPoint(name, position) {
+  if (name !== 'stems') return surfaceDefault(name)
   const bar = position / STEPS
   const wave = period => (1 - Math.cos(2 * Math.PI * bar / period)) / 2
-  const bloom = (1 - Math.cos(2 * Math.PI * (bar - 3) / (totalSteps / STEPS))) / 2
-  switch (name) {
-    case 'stems': return { x: 0.08 + 0.56 * bloom, y: 0.06 + 0.23 * wave(4) }
-    case 'leaves': return { x: 0.2 + 0.43 * wave(8), y: 0.14 + 0.52 * bloom }
-    case 'flowers': return { x: 0.38 - 0.22 * bloom, y: 0.32 + 0.35 * wave(8) }
-  }
+  const bloom = (1 - Math.cos(2 * Math.PI * (position / totalSteps - 3 / 32))) / 2
+  return { x: 0.08 + 0.56 * bloom, y: 0.06 + 0.23 * wave(4) }
 }
 
 export function effectPosition(name, timeline, elapsed, hand) {

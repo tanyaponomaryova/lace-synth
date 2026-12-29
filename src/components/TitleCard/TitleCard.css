@@ -1,0 +1,45 @@
+.TitleCard {
+  container-type: inline-size;
+  color: var(--title-ink);
+}
+
+.title-page {
+  aspect-ratio: 538 / 678;
+  background: var(--title-paper);
+  backdrop-filter: blur(11px);
+  --paper-texture: url('../../img/texture-3.jpg');
+}
+
+.title-page .Ornament {
+  position: absolute;
+  top: 17.3cqw;
+  left: 5%;
+  width: 90%;
+  height: auto;
+  aspect-ratio: 657 / 88;
+}
+
+.title-name {
+  position: absolute;
+  inset: 44cqw 0 auto;
+  margin: 0;
+  font: 400 var(--title-name-size)/0.82 Sexsmith, monospace;
+  letter-spacing: -0.02em;
+}
+
+.title-name span {
+  display: block;
+  transform: skewX(-15deg);
+}
+
+.title-name span:first-child {
+  transform: translateX(6%) skewX(-15deg);
+}
+
+.title-credit {
+  position: absolute;
+  inset: auto 3% 3.8cqw 5%;
+  display: flex;
+  justify-content: space-between;
+  font: var(--title-credit-size)/1 Monoid, monospace;
+}

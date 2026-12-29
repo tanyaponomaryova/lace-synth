@@ -1,8 +1,8 @@
-﻿import './ClearButton.css'
+import './ClearButton.css'
 
 export default function ClearButton({ onClick }) {
   return (
-    <button className="ClearButton" type="button" onClick={onClick}>
+    <button className="outline-button" type="button" onClick={onClick}>
       Очистить
     </button>
   )

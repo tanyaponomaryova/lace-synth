@@ -1,6 +1,9 @@
 :root {
-  --master-copy-size: max(10px, 2.4cqw);
-  --master-part-size: 6.4cqw;
+  --print-blur: 0.35px;
+  --title-name-size: 45.4cqw;
+  --title-credit-size: 3.75cqw;
+  --master-copy-size: max(9.5px, 2.25cqw);
+  --master-part-size: 5.8cqw;
   --master-button-size: 4.4cqw;
   --master-axis-size: max(10px, 5.3cqw);
   --master-tick-size: max(7px, 3.5cqw);

@@ -13,7 +13,7 @@
   align-items: center;
   display: flex;
   justify-content: flex-end;
-  padding: 1.5cqw 4cqw 0;
+  padding: 1.5cqw 4cqw 0 5.5cqw;
 }
 .seq-grid {
   position: relative;

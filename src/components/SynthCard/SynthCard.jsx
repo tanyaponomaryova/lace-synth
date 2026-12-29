@@ -1,4 +1,3 @@
-import { useId, useState } from 'react'
 import Description from '../Description/Description.jsx'
 import Ornament from '../Ornament/Ornament.jsx'
 import Sequencer from '../Sequencer/Sequencer.jsx'
@@ -11,8 +10,6 @@ export default function SynthCard({
   tabPosition = 'right', tabImage, tabRepeat = 1, ornament,
   sequencer, sliders, surface
 }) {
-  const [collapsed, setCollapsed] = useState(false)
-  const panelId = useId()
   const palette = {
     '--card-paper': colors.background,
     '--card-ink': colors.ink,
@@ -22,14 +19,12 @@ export default function SynthCard({
   return (
     <article className="SynthCard" style={palette} data-tab={tabPosition} aria-label={title}>
       <button type="button" className="card-tab"
-        aria-label={(collapsed ? 'Развернуть ' : 'Свернуть ') + title}
-        aria-controls={panelId} aria-expanded={!collapsed}
-        onClick={() => setCollapsed(previous => !previous)}>
+        aria-label={'Свернуть ' + title}>
         <Ornament src={tabImage} repeat={tabRepeat} color="var(--card-accent)" />
         <span className="card-toggle" aria-hidden="true" />
       </button>
 
-      <div id={panelId} className="card-panel" hidden={collapsed}>
+      <div className="card-panel">
         <header className="card-header">
           <h2>{title}</h2>
           <Description>{voice}<br />{instrument}</Description>

@@ -8,27 +8,36 @@ body {
   background: var(--color-studio);
 }
 
-#root {
-  width: min(96vw, 2200px);
-  margin: auto;
-  text-align: center;
-  padding-block: 3vh;
+#root { text-align: center; }
+
+.title-page,
+.master-page {
+  position: relative;
+  isolation: isolate;
+  /* Ten round holes, each with a straight opening at the top. */
+  mask:
+    radial-gradient(circle at 50% 4.8cqw, transparent 2.5cqw, black 2.65cqw) 0 0 / 10% 100% repeat-x,
+    linear-gradient(to right, black 40%, transparent 40% 60%, black 60%) 0 0 / 10% 4.8cqw repeat-x,
+    linear-gradient(black, black) 0 4.7cqw / 100% 100% no-repeat;
+  mask-composite: intersect, add;
 }
 
-.voices {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  justify-items: center;
-  align-items: start;
-  gap: 1.4vw;
+.title-page::after,
+.master-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--paper-texture) center top / 100% auto repeat-y;
+  mix-blend-mode: hard-light;
+  opacity: 0.32;
 }
 
-.voices > * { width: min(100%, 560px); }
-
-@media (max-width: 1370px) {
-  .voices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3vw; }
-}
-
-@media (max-width: 720px) {
-  .voices { grid-template-columns: 1fr; gap: 28px; }
+/* Soften the ink only. Keep the edges and grain of the paper sharp. */
+.title-page > *,
+.master-page > *,
+.card-tab > *,
+.card-panel > * {
+  filter: blur(var(--print-blur));
 }

@@ -16,7 +16,9 @@ test('the master offers start, pause or resume and only shows restart after star
   expect(ready).toContain('>Start</button>')
   expect(ready).not.toContain('Restart')
   expect(ready.match(/type="range"/g)).toHaveLength(3)
-  expect(ready.match(/class="Surface"/g)).toHaveLength(2)
+  expect(ready.match(/class="Surface"/g)).toHaveLength(1)
+  expect(ready).toContain('Bass / Treble')
+  expect(ready).not.toContain('Width / Reverb')
   for (const [status, label] of [['playing', 'Pause'], ['paused', 'Resume']]) {
     const html = render(status)
     expect(html).toContain('>' + label + '</button>')

@@ -38,6 +38,9 @@ export default function MasterCard({ player, frame, refresh }) {
   return (
     <section className="MasterCard" aria-label="Мастер-канал">
       <div className="master-page">
+        <button type="button" className="sheet-toggle" aria-label="Свернуть Master">
+          <span className="card-toggle" aria-hidden="true" />
+        </button>
         <ProgressBar frame={frame} player={player} onSelect={index => {
           if (!busy) {
             player.seek(index)
@@ -46,7 +49,7 @@ export default function MasterCard({ player, frame, refresh }) {
         }} />
         <div className="master-controls">
           <header>
-            <h1>Master</h1>
+            <h2>Master</h2>
             <div className="master-transport">
               {status !== 'ready' &&
                 <button className="restart" type="button" title="Restart" aria-label="Restart"
@@ -74,16 +77,6 @@ export default function MasterCard({ player, frame, refresh }) {
             onChange={(bass, treble) => {
               player.setMaster('bass', bass)
               player.setMaster('treble', treble)
-            }}
-          />
-          <Surface
-            initialPosition={{ x: values.width / 100, y: values.room / 50 }}
-            x={{ title: 'Width', subtitle: 'Стерео · %', min: 0, max: 100, step: 1 }}
-            y={{ title: 'Reverb', subtitle: 'Пространство · %', min: 0, max: 50, step: 1 }}
-            columns={5} rows={5}
-            onChange={(width, room) => {
-              player.setMaster('width', width)
-              player.setMaster('room', room)
             }}
           />
         </div>

@@ -1,5 +1,5 @@
 import ClearButton from '../ClearButton/ClearButton.jsx'
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { STEPS, pitches, edit, noteAt } from './pattern.js'
 import './Sequencer.css'
 
@@ -21,7 +21,19 @@ function FlowerNote({ length }) {
   )
 }
 
-export default function Sequencer({ notes, onChange, currentStep, barLabel, rows = pitches, noteShape = 'pill' }) {
+function Pointer({ currentStep }) {
+  return <svg className="seq-pointer" viewBox="0 0 24 22"
+    style={{ left: (currentStep + 0.5) / STEPS * 100 + '%' }} aria-hidden="true">
+    <path d="M4 1H20Q25 1 23 5L14 20Q12 23 10 20L1 5Q-1 1 4 1"/>
+  </svg>
+}
+
+function PlayingPointer({ playhead }) {
+  const currentStep = useSyncExternalStore(playhead.subscribe, playhead.getSnapshot, playhead.getSnapshot)
+  return <Pointer currentStep={currentStep} />
+}
+
+export default function Sequencer({ notes, onChange, currentStep, playhead, barLabel, rows = pitches, noteShape = 'pill' }) {
   const drag = useRef(null)
   const [preview, setPreview] = useState(null)
   const visible = preview ?? notes
@@ -89,10 +101,8 @@ export default function Sequencer({ notes, onChange, currentStep, barLabel, rows
           {noteShape === 'flower' && <FlowerNote length={n.length} />}
         </i>
       ))}
-      {currentStep != null && <svg className="seq-pointer" viewBox="0 0 24 22"
-        style={{ left: (currentStep + 0.5) / STEPS * 100 + '%' }} aria-hidden="true">
-        <path d="M4 1H20Q25 1 23 5L14 20Q12 23 10 20L1 5Q-1 1 4 1"/>
-      </svg>}
+      {playhead ? <PlayingPointer playhead={playhead} />
+        : currentStep != null && <Pointer currentStep={currentStep} />}
     </div>
   </section>
 }
