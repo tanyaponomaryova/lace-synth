@@ -1,7 +1,18 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Docked } from './visibility.js'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { layoutCards } from './layout.js'
 import { useCardDrag } from '../../useCardDrag.js'
 import './Desk.css'
+
+// Retain the controls and their state, but skip bar updates until restored.
+const Sheet = memo(function Sheet({ docked, children }) {
+  return (
+    <div className="desk-sheet" inert={docked}>
+      <Docked.Provider value={docked}>{children}</Docked.Provider>
+    </div>
+  )
+}, (previous, next) => previous.docked === next.docked &&
+  (next.docked || previous.children === next.children))
 
 export default function Desk({ items }) {
   const board = useRef(null)
@@ -31,7 +42,7 @@ export default function Desk({ items }) {
   }, [])
 
   function raise(id) {
-    setOrder(prev => [...prev.filter(key => key !== id), id])
+    setOrder(prev => prev.at(-1) === id ? prev : [...prev.filter(key => key !== id), id])
   }
 
   function place(id, position) {
@@ -48,6 +59,7 @@ export default function Desk({ items }) {
   }
 
   const drag = useCardDrag(raise, place)
+  const topLayer = layout.reduce((top, item) => Math.max(top, item.layer), 0)
 
   return (
     <>
@@ -70,7 +82,7 @@ export default function Desk({ items }) {
               style={target ? {
                 '--lift': -geometry.lift + 'px',
                 '--tilt': (target.angle ?? 0) + 'deg',
-                '--layer': layer < 0 ? geometry.layer : items.length + layer + 1,
+                '--layer': layer < 0 ? geometry.layer : topLayer + layer + 1,
                 transform: `translate(${target.x}px, ${target.y}px) scale(${target.scale})`
               } : { visibility: 'hidden' }}
               onClick={event => {
@@ -81,7 +93,7 @@ export default function Desk({ items }) {
                   place(id, 'dock')
                 }
               }}>
-              <div className="desk-sheet" inert={docked}>{content}</div>
+              <Sheet docked={docked}>{content}</Sheet>
               {docked && <button className="restore-card" type="button" aria-label={'Развернуть ' + title} />}
             </div>
           )

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { loadAudio } from '../../music/player.js'
 import ProgressBar from '../ProgressBar/ProgressBar.jsx'
 import Slider from '../Slider/Slider.jsx'
 import Surface from '../Surface/Surface.jsx'
@@ -9,6 +10,8 @@ const faders = [
   { key: 'bpm', title: 'BPM', subtitle: 'Темп', min: 50, max: 180 },
   { key: 'vibrato', title: 'Vibrato', subtitle: 'Вибрато', min: 0, max: 100, unit: '%' }
 ]
+// A failed prefetch is retried by Start, which also handles errors in the UI.
+const prepare = () => { loadAudio().catch(() => {}) }
 const labels = { ready: 'Start', playing: 'Pause', paused: 'Resume' }
 
 export default function MasterCard({ player, frame, refresh }) {
@@ -59,6 +62,7 @@ export default function MasterCard({ player, frame, refresh }) {
                   </svg>
                 </button>}
               <button type="button" className="transport" disabled={busy}
+                onPointerEnter={prepare} onFocus={prepare}
                 onClick={() => control(false)}>{labels[status]}</button>
             </div>
             {error && <p role="alert">{error}</p>}

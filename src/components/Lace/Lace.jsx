@@ -10,24 +10,31 @@ export default function Lace({ player }) {
   useLayoutEffect(() => {
     const element = canvas.current
     const host = element.parentElement
-    const ink = getComputedStyle(element).getPropertyValue('--lace-thread').trim()
     const state = drawing.current
-    let request
+    let request, resizeTimer
 
     function paint() {
       const steps = player.weaving.advance(player.context?.rawContext.currentTime ?? 0)
       const offset = player.weaving.offset
+      // An idle synth needs no backing bitmap, even at high pixel densities.
+      if (!steps.length) {
+        if (state.fabric) {
+          element.width = element.height = 1
+          state.fabric = state.history = null
+        }
+        return
+      }
       if (state.history !== steps) {
-        state.history = steps
+        state.width = host.clientWidth
+        state.height = host.clientHeight
         state.drawn = offset
+        const ink = getComputedStyle(element).getPropertyValue('--lace-thread').trim()
         state.fabric = createFabric(element, ink, offset)
+        state.history = steps
       }
       while (state.drawn < offset + steps.length) state.fabric.stitch(steps[state.drawn++ - offset])
       player.weaving.discardBefore(state.fabric.discardBefore)
-      if (state.drawn) {
-        const elapsed = player.elapsed()
-        state.fabric.scroll(elapsed % 1)
-      }
+      state.fabric.scroll(player.elapsed() % 1)
     }
 
     function animate() {
@@ -35,19 +42,22 @@ export default function Lace({ player }) {
       if (status === 'playing') request = requestAnimationFrame(animate)
     }
     const observer = new ResizeObserver(() => {
-      if (host.clientWidth === state.width && host.clientHeight === state.height) return
-      state.width = host.clientWidth
-      state.height = host.clientHeight
-      state.history = null
-      paint()
+      clearTimeout(resizeTimer)
+      if (!state.fabric || (host.clientWidth === state.width && host.clientHeight === state.height)) return
+      // Keep scrolling the cached image until the window settles.
+      resizeTimer = setTimeout(() => {
+        state.history = null
+        paint()
+      }, 120)
     })
     observer.observe(host)
     animate()
     return () => {
+      clearTimeout(resizeTimer)
       observer.disconnect()
       cancelAnimationFrame(request)
     }
   }, [player, status])
 
-  return <div className="Lace" aria-hidden="true"><canvas ref={canvas} /></div>
+  return <div className="Lace" aria-hidden="true"><canvas ref={canvas} width="1" height="1" data-playing={status === 'playing' || undefined} /></div>
 }

@@ -1,3 +1,19 @@
+// Visit cells from the centre out, stopping at the first occupied one.
+// Reuse the same offsets for all flowers, including the smaller echo buds.
+let offsets = [], extent = 0
+function prepareOffsets(reach) {
+  if (reach <= extent) return
+  extent = Math.max(20, reach)
+  offsets = []
+  for (let j = -extent; j <= extent; j++) {
+    for (let i = -extent; i <= extent; i++) {
+      const d = i * i + j * j
+      if (d && d <= extent * extent) offsets.push({ i, j, d })
+    }
+  }
+  offsets.sort((a, b) => a.d - b.d)
+}
+
 // A row tag keeps the last three courses without retaining the whole score.
 // An empty stitch inside a leaf or rose still belongs to that silhouette.
 export function createSpace(width, height, rows) {
@@ -19,6 +35,8 @@ export function createSpace(width, height, rows) {
   // Find the largest unoccupied disc near the intended centre. A narrow
   // gap keeps neighbouring silhouettes legible on a monochrome mesh.
   function find(x, y, radius, range, direction = 0) {
+    const limit = (radius * 1.12 + 1.5) ** 2
+    prepareOffsets(Math.ceil(Math.sqrt(limit)))
     let best = null
     let bestScore = -Infinity
     // In a dense chord the next opening is often further down the bend.
@@ -30,13 +48,12 @@ export function createSpace(width, height, rows) {
         if (taken(a, b)) continue
         const penalty = 0.14 * Math.hypot(dx, dy)
         if (radius - penalty <= bestScore) continue
-        let distance = (radius * 1.12 + 1.5) ** 2
-        const reach = Math.ceil(Math.sqrt(distance))
-        for (let j = -reach; j <= reach; j++) {
-          if (j * j >= distance) continue
-          for (let i = -reach; i <= reach; i++) {
-            const d = i * i + j * j
-            if (d < distance && taken(a + i, b + j)) distance = d
+        let distance = limit
+        for (const { i, j, d } of offsets) {
+          if (d >= limit) break
+          if (taken(a + i, b + j)) {
+            distance = d
+            break
           }
         }
         const size = Math.min(radius, (Math.sqrt(distance) - 1.5) / 1.12)

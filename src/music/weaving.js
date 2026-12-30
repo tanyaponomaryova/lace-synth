@@ -9,9 +9,13 @@ export function captureStep(player, bar, step, elapsed) {
   for (const name of voices) {
     const { volume, cutoff: base } = player.tracks[name]
     const cutoff = name === 'leaves' ? player.leafFrequency?.(bar) ?? base : base
-    const notes = player.score[bar][name].filter(n => name !== 'stems' || n.pitch !== 'C1')
-    const attacks = notes.filter(n => n.start === step).map(({ pitch, length }) => ({ pitch, length }))
-    const active = notes.some(n => n.start <= step && step < n.start + n.length)
+    const attacks = []
+    let active = false
+    for (const { pitch, start, length } of player.score[bar][name]) {
+      if (start > step || (name === 'stems' && pitch === 'C1')) continue
+      if (start === step) attacks.push({ pitch, length })
+      if (step < start + length) active = true
+    }
     const { x, y } = player.point(name, elapsed)
     beat[name] = { volume, cutoff, x, y, attacks }
     if (active) beat.energy += intensity(name, bar, step) * Math.max(0, 1 + volume / 60) / voices.length

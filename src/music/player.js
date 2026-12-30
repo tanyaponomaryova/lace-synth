@@ -1,9 +1,15 @@
-import * as Tone from 'tone'
-import { STEPS } from '../components/Sequencer/pattern.js'
 import { Weaving, captureStep } from './weaving.js'
 import { createScore, locate, totalSteps, voices } from './composition.js'
-import { Timeline, effectPosition, leafCutoff } from './arrangement.js'
-import { createMixer, defaults, masterDefaults } from './audio.js'
+import { Timeline, effectPosition, leafCutoff, returnSteps } from './arrangement.js'
+import { defaults, masterDefaults } from './presets.js'
+
+let engine
+export function loadAudio() {
+  return engine ??= import('./audio.js').catch(error => {
+    engine = null
+    throw error
+  })
+}
 
 export class Player {
   score = createScore()
@@ -18,9 +24,9 @@ export class Player {
   elapsed(time) {
     if (!this.mixer) return 0
     // All visual indicators share the same audio clock. Scheduled notes use their own time.
-    const now = time ?? Tone.immediate()
+    const now = time ?? this.audio.immediate()
     if (time == null && this.lastTime === now) return this.lastElapsed
-    const transport = Tone.getTransport()
+    const transport = this.audio.getTransport()
     const elapsed = Math.max(0, transport.getTicksAtTime(now) / (transport.PPQ / 4))
     if (time == null) {
       this.lastTime = now
@@ -58,9 +64,14 @@ export class Player {
     return effectPosition(name, this.timeline, elapsed, this.hands[name])
   }
 
+  moving(name) {
+    const released = this.hands[name]?.released
+    return name === 'stems' || (released != null && this.elapsed() < released + returnSteps)
+  }
+
   move(name, point) {
     this.hands[name] = { point, released: null }
-    this.mixer?.channels[name].automate(point, Tone.now())
+    this.mixer?.channels[name].automate(point, this.audio.now())
   }
 
   release(name) {
@@ -70,34 +81,44 @@ export class Player {
   tick(time) {
     const elapsed = Math.round(this.elapsed(time))
     const { bar, step } = locate(this.timeline.position(elapsed))
+    const beat = captureStep(this, bar, step, elapsed)
     for (const name of voices) {
       const channel = this.mixer.channels[name]
       if (name === 'leaves' && !this.manualCutoff && step === 0) {
-        channel.set('cutoff', this.leafFrequency(bar), time)
+        channel.set('cutoff', beat.leaves.cutoff, time)
       }
-      channel.automate(this.point(name, elapsed), time)
+      channel.automate(beat[name], time)
       channel.play(this.score[bar][name], bar, step, time)
     }
     // A natural wrap clears the fabric. A manual jump, even to Part I, does not.
     const loop = elapsed > 0 && this.timeline.jump?.at !== elapsed &&
       this.timeline.position(elapsed - 1) === totalSteps - 1
-    this.weaving.schedule(time, captureStep(this, bar, step, elapsed), loop)
+    this.weaving.schedule(time, beat, loop)
   }
 
   async play() {
     // Give the browser enough buffer for overlapping polyphonic FM releases.
     if (!this.context) {
       const context = new AudioContext({ latencyHint: 'playback' })
-      this.context = new Tone.Context({ context, lookAhead: 0.15, updateInterval: 0.025 })
-      Tone.setContext(this.context, true)
+      try {
+        // Resume inside the click, even when the audio chunk is still downloading.
+        const [audio] = await Promise.all([loadAudio(), context.resume()])
+        this.audio = audio
+        this.context = new audio.Context({ context, lookAhead: 0.15, updateInterval: 0.025 })
+        audio.setContext(this.context, true)
+      } catch (error) {
+        this.context = null
+        await context.close()
+        throw error
+      }
     }
-    await Tone.start()
+    await this.audio.start()
     if (!this.mixer) {
-      const transport = Tone.getTransport()
-      this.mixer = createMixer(this.tracks, this.master)
+      const transport = this.audio.getTransport()
+      this.mixer = this.audio.createMixer(this.tracks, this.master)
       await this.mixer.ready
       this.repeat = transport.scheduleRepeat(time => this.tick(time), '16n')
-      transport.start(Tone.now(), 0)
+      transport.start(this.audio.now(), 0)
     }
     this.mixer.fadeIn()
     this.status = 'playing'
@@ -107,13 +128,13 @@ export class Player {
     if (this.status !== 'playing') return this.play()
     // Freeze the audio clock as well as held notes, LFOs and delay tails.
     await this.mixer.fadeOut()
-    await Tone.getContext().rawContext.suspend()
+    await this.context.rawContext.suspend()
     this.status = 'paused'
   }
 
   seek(section) {
     if (this.status === 'playing') {
-      this.timeline.queue(section, this.elapsed(Tone.now()))
+      this.timeline.queue(section, this.elapsed(this.audio.now()))
     } else {
       this.reset(section, true)
     }
@@ -123,9 +144,9 @@ export class Player {
     if (!keepHistory) this.manualCutoff = false
     this.weaving.reset(keepHistory)
     if (this.mixer) {
-      const transport = Tone.getTransport()
+      const transport = this.audio.getTransport()
       transport.clear(this.repeat)
-      transport.stop(Tone.immediate())
+      transport.stop(this.audio.immediate())
       this.mixer.dispose()
       this.mixer = null
     }

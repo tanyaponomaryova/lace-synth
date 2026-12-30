@@ -23,6 +23,22 @@ export const presets = {
   },
 };
 
+export const masterDefaults = {
+  volume: 0,
+  bpm: 96,
+  vibrato: 6,
+  bass: 0,
+  treble: 0,
+  width: 52,
+  room: 12,
+};
+
+export const defaults = {
+  stems: { volume: 0, cutoff: 650 },
+  leaves: { volume: presets.leaves.level, cutoff: presets.leaves.cut },
+  flowers: { volume: presets.flowers.level, cutoff: presets.flowers.cut },
+};
+
 export const maxFeedback = 0.6;
 
 // Normalized Surface coordinates correspond to seconds on the Leaves envelope.

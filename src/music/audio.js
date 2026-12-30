@@ -3,21 +3,8 @@ import { voices } from './composition.js';
 import { presets, fmOptions, leafEnvelope, maxFeedback } from './presets.js';
 import { intensity } from './arrangement.js';
 
-export const masterDefaults = {
-  volume: 0,
-  bpm: 96,
-  vibrato: 6,
-  bass: 0,
-  treble: 0,
-  width: 52,
-  room: 12,
-};
-
-export const defaults = {
-  stems: { volume: 0, cutoff: 650 },
-  leaves: { volume: presets.leaves.level, cutoff: presets.leaves.cut },
-  flowers: { volume: presets.flowers.level, cutoff: presets.flowers.cut },
-};
+// Only load the Web Audio engine when playback is requested.
+export { Context, setContext, getTransport, immediate, now, start } from 'tone';
 
 function createBass(cutoff) {
   const filter = new Tone.Filter(cutoff, 'lowpass');
@@ -166,11 +153,13 @@ function voice(name, settings, output) {
       }
       // Only schedule the fractional remainder in advance, so tempo changes
       // still affect the full steps of a held note.
+      let stepSeconds;
       for (const [pitch, end] of active) {
         if (end < step + 1) {
+          stepSeconds ??= Tone.Time('16n').toSeconds();
           synth.triggerRelease(
             pitch,
-            time + (end - step) * Tone.Time('16n').toSeconds()
+            time + (end - step) * stepSeconds
           );
           active.delete(pitch);
         }

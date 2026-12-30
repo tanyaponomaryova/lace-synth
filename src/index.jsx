@@ -1,8 +1,9 @@
 import Lace from './components/Lace/Lace.jsx'
 import { leafRange } from './music/presets.js'
+import { Docked } from './components/Desk/visibility.js'
 import Desk from './components/Desk/Desk.jsx'
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import SynthCard from './components/SynthCard/SynthCard.jsx'
 import TitleCard from './components/TitleCard/TitleCard.jsx'
 import MasterCard from './components/MasterCard/MasterCard.jsx'
@@ -47,21 +48,34 @@ function Voice({ config, player, frame, playhead }) {
   const { bar, section } = frame
   const isLeaf = name === 'leaves'
   const track = player.tracks[name]
+  const docked = useContext(Docked)
+  const running = !docked && player.status === 'playing'
   const [volume, setVolume] = useState(track.volume)
   const [cutoff, setCutoff] = useState(track.cutoff)
   const [, redraw] = useState(0)
+  const changeNotes = useCallback(next => {
+    player.score[bar][name] = next
+    redraw(n => n + 1)
+  }, [bar, name, player])
+
+  const surface = useMemo(() => ({
+    x: { title: axes[0], subtitle: labels[0], min: 0, max: isLeaf ? leafRange.decay : 100, step: isLeaf ? 0.01 : 1 },
+    y: { title: axes[1], subtitle: labels[1], min: 0, max: isLeaf ? leafRange.release : name === 'flowers' ? 60 : 100, step: isLeaf ? 0.01 : 1 },
+    columns: 5, rows: 5, running,
+    getPosition: () => player.point(name),
+    isMoving: () => player.moving(name),
+    onMove: point => player.move(name, point),
+    onRelease: () => player.release(name)
+  }), [axes, labels, isLeaf, name, player, player.timeline, running, docked])
 
   return (
     <SynthCard
       {...config}
       sequencer={{
-        notes: player.score[bar][name], rows: rows[name], playhead,
+        notes: player.score[bar][name], rows: rows[name], playhead: docked ? null : playhead,
         noteShape: config.noteShape,
         barLabel: 'Part ' + sections[section].numeral + ' · ' + (bar % barsPerSection + 1) + '/' + barsPerSection,
-        onChange(next) {
-          player.score[bar][name] = next
-          redraw(n => n + 1)
-        }
+        onChange: changeNotes
       }}
       sliders={[
         {
@@ -81,14 +95,7 @@ function Voice({ config, player, frame, playhead }) {
           }
         }
       ]}
-      surface={{
-        x: { title: axes[0], subtitle: labels[0], min: 0, max: isLeaf ? leafRange.decay : 100, step: isLeaf ? 0.01 : 1 },
-        y: { title: axes[1], subtitle: labels[1], min: 0, max: isLeaf ? leafRange.release : name === 'flowers' ? 60 : 100, step: isLeaf ? 0.01 : 1 },
-        columns: 5, rows: 5,
-        getPosition: () => player.point(name),
-        onMove: point => player.move(name, point),
-        onRelease: () => player.release(name)
-      }}
+      surface={surface}
     />
   )
 }

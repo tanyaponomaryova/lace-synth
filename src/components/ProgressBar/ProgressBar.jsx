@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { Docked } from '../Desk/visibility.js'
+import { useContext, useEffect, useRef } from 'react'
 import { barsPerSection, sections } from '../../music/composition.js'
 import './ProgressBar.css'
 
 export default function ProgressBar({ frame, player, onSelect }) {
   const marker = useRef(null)
-  const playing = player.status === 'playing'
+  const playing = !useContext(Docked) && player.status === 'playing'
   useEffect(() => {
     if (!playing) return
     let request

@@ -1,6 +1,6 @@
-﻿{
+{
   "name": "lace-synth",
   "private": true,
-  "scripts": { "dev": "bun --hot src/index.html", "build": "bun build src/index.html --outdir dist" },
+  "scripts": { "dev": "bun --hot src/index.html", "build": "bun build src/index.html --outdir dist --production --splitting" },
   "dependencies": { "react": "^19.3.1", "react-dom": "^19.3.1", "tone": "^15.1.22" }
 }

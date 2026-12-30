@@ -1,6 +1,6 @@
 import { localPointer } from '../Desk/pointer.js'
 import ClearButton from '../ClearButton/ClearButton.jsx'
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { memo, useRef, useState, useSyncExternalStore } from 'react'
 import { STEPS, pitches, edit, noteAt } from './pattern.js'
 import './Sequencer.css'
 
@@ -34,15 +34,34 @@ function PlayingPointer({ playhead }) {
   return <Pointer currentStep={currentStep} />
 }
 
-export default function Sequencer({ notes, onChange, currentStep, playhead, barLabel, rows = pitches, noteShape = 'pill' }) {
+// One bit per sixteenth. A dragged note only invalidates its own row.
+const NoteRow = memo(function NoteRow({ pitch, mask }) {
+  return <div className="seq-row">
+    <span className="seq-label">{pitch}</span>
+    {steps.map(i => <button key={i} type="button" data-pitch={pitch} data-step={i}
+      aria-label={pitch + ', шаг ' + (i + 1)}
+      aria-pressed={Boolean(mask & (1 << i))}
+    />)}
+  </div>
+})
+
+function Sequencer({ notes, onChange, currentStep, playhead, barLabel, rows = pitches, noteShape = 'pill' }) {
   const drag = useRef(null)
   const [preview, setPreview] = useState(null)
   const visible = preview ?? notes
 
-  function begin(e, pitch, down) {
-    if (drag.current || e.button !== 0 || !e.isPrimary) return
-    e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { id: e.pointerId, pitch, down, moved: false, notes, onChange }
+  const masks = new Map()
+  for (const { pitch, start, length } of visible) {
+    const bits = ((1 << length) - 1) << start
+    masks.set(pitch, (masks.get(pitch) ?? 0) | bits)
+  }
+
+  function begin(e) {
+    const { pitch, step } = e.target.dataset
+    if (!pitch || drag.current || e.button !== 0 || !e.isPrimary) return
+    const down = Number(step)
+    e.target.setPointerCapture(e.pointerId)
+    drag.current = { id: e.pointerId, pitch, down, end: down, moved: false, notes, onChange }
     if (!noteAt(notes, pitch, down)) setPreview(edit(notes, pitch, down, down, false))
   }
 
@@ -52,12 +71,28 @@ export default function Sequencer({ notes, onChange, currentStep, playhead, barL
     const box = e.currentTarget.getBoundingClientRect()
     const end = Math.max(0, Math.min(STEPS - 1,
       Math.floor(localPointer(e, box).x * STEPS)))
+    if (!finish && end === d.end) return
+    d.end = end
     d.moved ||= end !== d.down
     const result = edit(d.notes, d.pitch, d.down, end, d.moved)
     if (finish) {
       cancel()
       d.onChange(result)
     } else if (d.moved) setPreview(result)
+  }
+
+  function click(e) {
+    const { pitch, step } = e.target.dataset
+    if (pitch && e.detail === 0) onChange(edit(notes, pitch, Number(step), Number(step), false))
+  }
+
+  function resize(e) {
+    const { pitch, step } = e.target.dataset
+    if (!pitch || !e.shiftKey || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+    e.preventDefault()
+    const n = noteAt(notes, pitch, Number(step))
+    if (n) onChange(edit(notes, pitch, Number(step),
+      n.start + n.length - (e.key === 'ArrowLeft' ? 2 : 0), true))
   }
 
   function cancel() {
@@ -74,24 +109,10 @@ export default function Sequencer({ notes, onChange, currentStep, playhead, barL
       }} />
     </div>
     <div className="seq-grid" style={{ '--steps': STEPS, '--rows': rows.length }}
+      onPointerDown={begin} onClick={click} onKeyDown={resize}
       onPointerMove={e => update(e, false)} onPointerUp={e => update(e, true)}
       onLostPointerCapture={e => { if (drag.current?.id === e.pointerId) cancel() }}>
-      {rows.map((pitch, row) => <div className="seq-row" key={pitch}>
-        <span className="seq-label">{pitch}</span>
-        {steps.map(i => <button key={i} type="button"
-          aria-label={pitch + ', шаг ' + (i + 1)}
-          aria-pressed={!!noteAt(visible, pitch, i)}
-          onPointerDown={e => begin(e, pitch, i)}
-          onClick={e => { if (e.detail === 0) onChange(edit(notes, pitch, i, i, false)) }}
-          onKeyDown={e => {
-            if (!e.shiftKey || !['ArrowRight', 'ArrowLeft'].includes(e.key)) return
-            e.preventDefault()
-            const n = noteAt(notes, pitch, i)
-            if (n) onChange(edit(notes, pitch, i,
-              n.start + n.length - (e.key === 'ArrowLeft' ? 2 : 0), true))
-          }}
-        />)}
-      </div>)}
+      {rows.map(pitch => <NoteRow key={pitch} pitch={pitch} mask={masks.get(pitch) ?? 0} />)}
       {steps.map(i => <span className="seq-number" key={i}
         style={{ left: (i + 0.5) / STEPS * 100 + '%' }}>{i + 1}</span>)}
       {steps.filter(i => i && i % 4 === 0).map(i =>
@@ -107,3 +128,5 @@ export default function Sequencer({ notes, onChange, currentStep, playhead, barL
     </div>
   </section>
 }
+
+export default memo(Sequencer)

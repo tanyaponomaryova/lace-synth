@@ -53,6 +53,8 @@ function autoPoint(name, position) {
   return { x: 0.08 + 0.56 * bloom, y: 0.06 + 0.23 * wave(4) }
 }
 
+export const returnSteps = 2 * STEPS
+
 export function effectPosition(name, timeline, elapsed, hand) {
   const { jump, origin } = timeline
   let point = autoPoint(name, timeline.position(elapsed))
@@ -62,7 +64,7 @@ export function effectPosition(name, timeline, elapsed, hand) {
   }
   if (!hand) return point
   if (hand.released === null) return hand.point
-  return blend(hand.point, point, clamp((elapsed - hand.released) / (2 * STEPS)))
+  return blend(hand.point, point, clamp((elapsed - hand.released) / returnSteps))
 }
 
 // Open over Part II, sustain through III, settle back during IV.

@@ -8,6 +8,9 @@
 .Lace canvas {
   display: block;
   width: 100%;
+}
+
+.Lace canvas[data-playing] {
   will-change: transform;
 }
 

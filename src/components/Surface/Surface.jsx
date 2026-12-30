@@ -33,11 +33,12 @@ const Scale = memo(function Scale({ axis, count, direction }) {
 })
 
 // getPosition returns normalized coordinates. The axes convert them to sound parameters.
-export default function Surface({
+function Surface({
   x, y, columns = 8, rows = 8, thumbImage, getPosition, returnMs = 1500, onChange,
-  initialPosition = { x: 0.5, y: 0.5 }, onMove, onRelease
+  running = true, isMoving, initialPosition = { x: 0.5, y: 0.5 }, onMove, onRelease
 }) {
-  const [point, setPoint] = useState(initialPosition)
+  const [point, setPoint] = useState(() => getPosition?.(0) ?? initialPosition)
+  const [releaseCount, wake] = useState(0)
   const hand = useRef(null)
   const returning = useRef(null)
   const thumb = useRef(null)
@@ -53,7 +54,8 @@ export default function Surface({
     let last = -Infinity
     function animate(now) {
       // Automated motion is slow. Keep direct pointer input at full speed.
-      if (!hand.current && now - last >= 32) {
+      if (hand.current) return
+      if (now - last >= 32) {
         last = now
         const target = getPosition(now)
         const release = returning.current
@@ -62,12 +64,14 @@ export default function Surface({
         if (progress >= 1) returning.current = null
         setPoint(old => old.x === next.x && old.y === next.y
           ? old : { x: clamp(next.x), y: clamp(next.y) })
+        if (!running || (isMoving && !isMoving())) return
       }
       frame = requestAnimationFrame(animate)
     }
-    frame = requestAnimationFrame(animate)
+    // Sync once on pause/seek. Static pads sleep until pointer release.
+    animate(performance.now())
     return () => cancelAnimationFrame(frame)
-  }, [getPosition, returnMs])
+  }, [getPosition, isMoving, running, returnMs, releaseCount])
 
   function move(event) {
     const drag = hand.current
@@ -94,6 +98,7 @@ export default function Surface({
     if (onRelease) onRelease()
     else returning.current = { from: hand.current.point, time: performance.now() }
     hand.current = null
+    if (getPosition) wake(count => count + 1)
   }
 
   return (
@@ -120,3 +125,5 @@ export default function Surface({
     </section>
   )
 }
+
+export default memo(Surface)

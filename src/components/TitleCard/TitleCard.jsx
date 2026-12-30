@@ -1,10 +1,11 @@
+import { memo } from 'react'
 import Ornament from '../Ornament/Ornament.jsx'
 import ornament from '../../img/optimized/title-ornament.svg' with { type: 'text' }
 import './TitleCard.css'
 
 const motif = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ornament)
 
-export default function TitleCard() {
+function TitleCard() {
   return (
     <header className="TitleCard">
       <div className="title-page">
@@ -23,3 +24,5 @@ export default function TitleCard() {
     </header>
   )
 }
+
+export default memo(TitleCard)

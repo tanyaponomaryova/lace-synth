@@ -127,7 +127,11 @@ export function createPattern(width, fill, gridHeight = landscapeHeight, start =
       }
       if (pad && (space.taken(x + 1, y) || space.taken(x - 1, y) ||
           space.taken(x, y + 1) || space.taken(x, y - 1))) return true
-      return future.some(p => (p.x - x) ** 2 + (p.y - y) ** 2 < (thickness + pad + 0.6) ** 2)
+      const clearance = (thickness + pad + 0.6) ** 2
+      for (const p of future) {
+        if ((p.x - x) ** 2 + (p.y - y) ** 2 < clearance) return true
+      }
+      return false
     }
 
     voice.attacks.forEach(({ pitch, length }, i) => {
@@ -143,7 +147,9 @@ export function createPattern(width, fill, gridHeight = landscapeHeight, start =
         const len = Math.max(3, natural * factor)
         const half = Math.max(1.05, len * (0.22 + voice.x * 0.28 - high * 0.07) * (1.25 - 0.62 * light))
         const curve = len * (high - 0.5) * (shape === 3 ? 0.95 : 0.42)
-        const extent = Math.ceil(len + half)
+        // All six profiles fit within 1.65 half-widths of the curved midrib.
+        const reach = 1.65 * half
+        const across = reach + Math.abs(curve)
         const pad = factor > 0.6 ? 1 : 0
         directions: for (let j = 0; j < 16; j++) {
           const a = target + Math.ceil(j / 2) * (j % 2 ? 1 : -1) * turn / 16
@@ -154,12 +160,20 @@ export function createPattern(width, fill, gridHeight = landscapeHeight, start =
             if (blocked(Math.round(bx + c * d - s * off), Math.round(by + s * d + c * off), pad)) continue directions
           }
           const blade = []
-          for (let x = -extent; x <= extent; x++) {
-            for (let y = -extent; y <= extent; y++) {
+          const dx = Math.abs(s) * across, dy = Math.abs(c) * across
+          const x0 = Math.ceil(Math.min(0, c * len) - dx)
+          const x1 = Math.floor(Math.max(0, c * len) + dx)
+          const y0 = Math.ceil(Math.min(0, s * len) - dy)
+          const y1 = Math.floor(Math.max(0, s * len) + dy)
+          for (let x = x0; x <= x1; x++) {
+            for (let y = y0; y <= y1; y++) {
               const t = (x * c + y * s) / len
               if (t <= 0 || t >= 1) continue
+              const transverse = y * c - x * s
+              if (Math.abs(transverse) > across) continue
               const arc = Math.sin(Math.PI * t)
-              const r = Math.abs(y * c - x * s - curve * arc)
+              const r = Math.abs(transverse - curve * arc)
+              if (r > reach) continue
               let profile = arc
               if (shape === 0) profile = arc ** 0.52
               if (shape === 1) profile = 0.76 * arc ** 1.25
