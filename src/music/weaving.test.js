@@ -1,9 +1,10 @@
 import { test, expect } from 'bun:test'
 import { captureStep, Weaving } from './weaving.js'
 import { createScore, totalSteps } from './composition.js'
+import { createSpace } from '../components/Lace/space.js'
 import { createFabric } from '../components/Lace/fabric.js'
-import { createPattern, gridSize, phraseShape } from '../components/Lace/pattern.js'
-import { Timeline, effectPosition } from './arrangement.js'
+import { createPattern, gridSize, phraseShape, opening } from '../components/Lace/pattern.js'
+import { Timeline, effectPosition, leafCutoff } from './arrangement.js'
 
 function instrument() {
   const timeline = new Timeline()
@@ -103,6 +104,7 @@ test('the advancing mesh draws every edge exactly once, including under early mo
     beginPath() { lines = 0 },
     lineTo() { lines++ },
     stroke() { edges += lines },
+    save() {}, resetTransform() {}, drawImage() {}, restore() {},
     moveTo() {}, closePath() {}, fill() {}, setTransform() {}
   }
   const canvas = { clientWidth: 1024, clientHeight: 640, getContext: () => context }
@@ -113,4 +115,119 @@ test('the advancing mesh draws every edge exactly once, including under early mo
     fabric.stitch(captureStep(player, Math.floor(i / 16), i % 16, i))
   }
   expect(edges).toBe(width * (height + 1) + height * (width + 1))
+})
+
+test('filet openings close with volume and the leaf filter peaks in III', () => {
+  expect([0, .2, .5, .8, 1].map(opening)).toEqual([1, .815, .66, .34, 0])
+  expect([16, 24, 32, 47, 56].map(bar => leafCutoff(3300, bar)))
+    .toEqual([3300, 7650, 12000, 12000, 7650])
+})
+
+test('scrolling recycles pixel bands and discards events past the viewport', () => {
+  const player = instrument()
+  const loom = new Weaving()
+  let copies = 0
+  const ctx = {
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {},
+    save() {}, restore() {}, setTransform() {}, resetTransform() {}, drawImage() { copies++ }
+  }
+  const canvas = { clientWidth: 1600, clientHeight: 900, style: {}, getContext: () => ctx }
+  const fabric = createFabric(canvas, 'white')
+  for (let i = 0; i < totalSteps; i++) {
+    const beat = captureStep(player, Math.floor(i / 16), i % 16, i)
+    loom.schedule(i, beat, false)
+    loom.advance(i)
+    fabric.stitch(beat)
+    fabric.scroll(0.5)
+    loom.discardBefore(fabric.discardBefore)
+  }
+  expect(copies).toBe(7)
+  expect(loom.offset).toBeGreaterThan(0)
+  expect(loom.history.length + loom.offset).toBe(totalSteps)
+  loom.schedule(totalSteps, 'first', true)
+  expect(loom.advance(totalSteps)).toEqual(['first'])
+  expect(loom.offset).toBe(0)
+})
+
+test('flower size depends on both attack count and duration, including held notes', () => {
+  const size = (n, length) => phraseShape(Array.from({ length: n }, () => ({ pitch: 'D5', length }))).size
+  expect(size(1, 16)).toBeLessThan(0.4)
+  expect(size(4, 6)).toBeGreaterThan(size(4, 1))
+  expect(size(8, 2)).toBeGreaterThan(size(2, 8))
+  expect(size(32, 1)).toBeCloseTo(1.1)
+})
+
+test('more attacks widen a woven flower on both grid sizes', () => {
+  const player = instrument()
+  function widthOfFlower(count, length, grid) {
+    const columns = []
+    const grow = createPattern(grid.width, x => columns.push(x), grid.height)
+    for (let i = 0; i < 32; i++) {
+      const beat = captureStep(player, Math.floor(i / 16), i % 16, i)
+      beat.stems.attacks = []
+      beat.leaves.attacks = []
+      beat.flowers.attacks = i % (32 / count) === 0 ? [{ pitch: 'D5', length }] : []
+      grow(beat)
+    }
+    return Math.max(...columns) - Math.min(...columns) + 1
+  }
+  for (const grid of [gridSize(390, 844), gridSize(1440, 900)]) {
+    const bud = widthOfFlower(1, 16, grid)
+    expect(bud).toBeGreaterThan(2)
+    expect(widthOfFlower(16, 2, grid)).toBeGreaterThan(bud * 2)
+    expect(widthOfFlower(4, 8, grid)).toBeGreaterThan(widthOfFlower(4, 1, grid))
+  }
+})
+
+test('stem area grows visibly with cutoff and a turn never jumps a full row band', () => {
+  function area(cutoff) {
+    const player = instrument()
+    player.tracks.stems.cutoff = cutoff
+    const cells = new Set()
+    let bottom, top
+    const grow = createPattern(160, (x, y) => {
+      bottom = Math.min(bottom, y)
+      top = Math.max(top, y)
+      cells.add(y * 160 + x)
+    })
+    for (let i = 0; i < 160; i++) {
+      bottom = Infinity
+      top = -Infinity
+      grow(captureStep(player, i >> 4, i % 16, i))
+      if (i === 127) expect(top - bottom).toBeLessThan(16)
+    }
+    return cells.size
+  }
+  expect(area(12000)).toBeGreaterThan(4 * area(100))
+})
+
+test('bloom placement avoids occupied stitches, the border and stale rows', () => {
+  const space = createSpace(160, 384, 144)
+  for (let y = 2; y < 42; y++) space.occupy(42, y)
+  const flower = space.find(42, 24, 8, 6)
+  expect(flower).not.toBeNull()
+  expect(Math.abs(flower.x - 42)).toBeGreaterThan(flower.radius + 1)
+  expect(space.taken(42, 24 + 144)).toBe(false)
+  expect(space.find(4, 20, 6, 2)).toBeNull()
+})
+
+test('a late flower leaves the chord already woven in place', () => {
+  const player = instrument()
+  const leaves = new Set(), petals = new Set()
+  let cells = leaves
+  const grow = createPattern(160, (x, y) => cells.add(y * 160 + x))
+  for (let step = 0; step < 32; step++) {
+    const beat = captureStep(player, 24 + (step >> 4), step % 16, step)
+    beat.stems.attacks = []
+    beat.leaves.cutoff = 12000
+    if (step < 16) beat.flowers.attacks = []
+    if (step === 31) {
+      cells = petals
+      beat.leaves.attacks = []
+    }
+    grow(beat)
+  }
+  expect(leaves.size).toBeGreaterThan(0)
+  expect(petals.size).toBeGreaterThan(0)
+  expect([...petals].some(cell => leaves.has(cell))).toBe(false)
 })

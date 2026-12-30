@@ -17,7 +17,7 @@
   justify-content: space-between;
   padding: 16cqw 4cqw 12cqw 5cqw;
   background: var(--master-paper);
-  --paper-texture: url('../../img/texture-2.jpg');
+  --paper-texture: url('../../img/optimized/texture-2.webp');
 }
 
 .master-controls {

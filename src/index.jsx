@@ -9,9 +9,9 @@ import MasterCard from './components/MasterCard/MasterCard.jsx'
 import { createPlayhead } from './music/playhead.js'
 import { Player } from './music/player.js'
 import { rows, barsPerSection, sections } from './music/composition.js'
-import stemsSvg from './img/stems.svg' with { type: 'text' }
-import leavesSvg from './img/leaves.svg' with { type: 'text' }
-import flowerSvg from './img/flowers.svg' with { type: 'text' }
+import stemsSvg from './img/optimized/stems.svg' with { type: 'text' }
+import leavesSvg from './img/optimized/leaves.svg' with { type: 'text' }
+import flowerSvg from './img/optimized/flowers.svg' with { type: 'text' }
 
 const cards = [
   {
@@ -24,13 +24,13 @@ const cards = [
     name: 'leaves', title: 'Leaves Synth', instrument: 'Harmony', svg: leavesSvg,
     tabPosition: 'center', noteShape: 'leaf',
     axes: ['Decay', 'Release'], labels: ['Ширина · с', 'Длина · с'],
-    description: 'Каждая нота даёт лист, аккорд — пучок листьев. Cutoff задаёт размер. Чем дольше затухает звук, тем шире и длиннее лист.'
+    description: 'Каждая нота даёт лист, аккорд — пучок листьев. Чем выше Cutoff, тем длиннее и уже листья. Чем дольше затухает звук, тем шире и длиннее лист.'
   },
   {
     name: 'flowers', title: 'Flowers Synth', instrument: 'Melody', svg: flowerSvg,
     tabPosition: 'right', noteShape: 'flower',
     axes: ['Echo', 'Feedback'], labels: ['Эхо', 'Повторы'],
-    description: 'За два такта каждая нота добавляет лепесток. Долгие ноты вытягивают лепестки. Эхо создаёт рядом маленькие цветы.'
+    description: 'Чем больше нот за два такта, тем крупнее цветок. Долгие ноты вытягивают лепестки. Эхо добавляет бутоны рядом.'
   }
 ].map((card, i) => {
   const image = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(card.svg)
@@ -73,7 +73,7 @@ function Voice({ config, player, frame, playhead }) {
           }
         },
         {
-          title: 'Cutoff', subtitle: 'Яркость', value: cutoff,
+          title: 'Cutoff', subtitle: 'Яркость', value: isLeaf ? player.leafFrequency(bar) : cutoff,
           unit: 'Hz', min: 100, max: 12000, step: 50,
           onChange(next) {
             setCutoff(next)

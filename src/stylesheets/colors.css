@@ -4,10 +4,12 @@
   --master-paper: #e3e3e3;
   --master-ink: #919191;
   --master-pink: #919191;
-  --master-active: #b7c2d0;
+  --master-active: #96b8e7;
   --master-grid: #919191;
-  --master-pad: #b7c2d0;
+  --master-pad: #96b8e7;
 
+  --paper-shadow: 1px 3px 6px rgb(0 0 0 / 17%);
+  --studio-texture-opacity: 0.19;
   --lace-thread: #fffaf0;
   --color-studio: #2b2b2b;
   --studio-ink: #fff;

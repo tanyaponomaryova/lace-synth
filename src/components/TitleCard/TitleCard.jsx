@@ -1,5 +1,5 @@
 import Ornament from '../Ornament/Ornament.jsx'
-import ornament from '../../img/title-ornament.svg' with { type: 'text' }
+import ornament from '../../img/optimized/title-ornament.svg' with { type: 'text' }
 import './TitleCard.css'
 
 const motif = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ornament)

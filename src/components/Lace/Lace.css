@@ -1,7 +1,27 @@
 .Lace {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  overflow: clip;
   pointer-events: none;
+}
+
+.Lace canvas {
+  display: block;
+  width: 100%;
+  will-change: transform;
+}
+
+/* Keep the texture still while the canvas moves beneath it. */
+.Lace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../../img/optimized/texture-background.webp') center / cover no-repeat;
+  opacity: var(--studio-texture-opacity);
+}
+
+@media (max-width: 1230px) and (max-height: 920px) {
+  .Lace::after {
+    background-image: url('../../img/optimized/texture-background-small.webp');
+  }
 }

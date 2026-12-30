@@ -7,7 +7,8 @@ export function captureStep(player, bar, step, elapsed) {
   const { volume, vibrato } = player.master
   const beat = { bar, step, volume, vibrato, energy: 0 }
   for (const name of voices) {
-    const { volume, cutoff } = player.tracks[name]
+    const { volume, cutoff: base } = player.tracks[name]
+    const cutoff = name === 'leaves' ? player.leafFrequency?.(bar) ?? base : base
     const notes = player.score[bar][name].filter(n => name !== 'stems' || n.pitch !== 'C1')
     const attacks = notes.filter(n => n.start === step).map(({ pitch, length }) => ({ pitch, length }))
     const active = notes.some(n => n.start <= step && step < n.start + n.length)
@@ -21,6 +22,7 @@ export function captureStep(player, bar, step, elapsed) {
 export class Weaving {
   pending = []
   history = []
+  offset = 0
 
   schedule(time, beat, loop) {
     this.pending.push({ time, beat, loop })
@@ -30,14 +32,28 @@ export class Weaving {
   advance(now) {
     while (this.pending.length && this.pending[0].time <= now) {
       const { beat, loop } = this.pending.shift()
-      if (loop || this.history.length === totalSteps) this.history = []
+      if (loop || this.offset + this.history.length === totalSteps) {
+        this.history = []
+        this.offset = 0
+      }
       this.history.push(beat)
     }
     return this.history
   }
 
+  // Trim only at complete phrase boundaries so resize can replay the visible motifs.
+  discardBefore(step) {
+    const count = Math.min(this.history.length, step - this.offset)
+    if (count <= 0) return
+    this.history.splice(0, count)
+    this.offset += count
+  }
+
   reset(keepHistory = false) {
     this.pending = []
-    if (!keepHistory) this.history = []
+    if (!keepHistory) {
+      this.history = []
+      this.offset = 0
+    }
   }
 }

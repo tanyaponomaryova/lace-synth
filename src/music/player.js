@@ -2,7 +2,7 @@ import * as Tone from 'tone'
 import { STEPS } from '../components/Sequencer/pattern.js'
 import { Weaving, captureStep } from './weaving.js'
 import { createScore, locate, totalSteps, voices } from './composition.js'
-import { Timeline, effectPosition } from './arrangement.js'
+import { Timeline, effectPosition, leafCutoff } from './arrangement.js'
 import { createMixer, defaults, masterDefaults } from './audio.js'
 
 export class Player {
@@ -43,7 +43,13 @@ export class Player {
     this.mixer?.set(key, value)
   }
 
+  leafFrequency(bar) {
+    const base = this.tracks.leaves.cutoff
+    return this.manualCutoff ? base : leafCutoff(base, bar)
+  }
+
   setVoice(name, key, value) {
+    if (name === 'leaves' && key === 'cutoff') this.manualCutoff = true
     this.tracks[name][key] = value
     this.mixer?.channels[name].set(key, value)
   }
@@ -66,6 +72,9 @@ export class Player {
     const { bar, step } = locate(this.timeline.position(elapsed))
     for (const name of voices) {
       const channel = this.mixer.channels[name]
+      if (name === 'leaves' && !this.manualCutoff && step === 0) {
+        channel.set('cutoff', this.leafFrequency(bar), time)
+      }
       channel.automate(this.point(name, elapsed), time)
       channel.play(this.score[bar][name], bar, step, time)
     }
@@ -111,6 +120,7 @@ export class Player {
   }
 
   reset(section = 0, keepHistory = false) {
+    if (!keepHistory) this.manualCutoff = false
     this.weaving.reset(keepHistory)
     if (this.mixer) {
       const transport = Tone.getTransport()

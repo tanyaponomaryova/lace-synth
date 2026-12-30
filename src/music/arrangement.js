@@ -64,3 +64,10 @@ export function effectPosition(name, timeline, elapsed, hand) {
   if (hand.released === null) return hand.point
   return blend(hand.point, point, clamp((elapsed - hand.released) / (2 * STEPS)))
 }
+
+// Open over Part II, sustain through III, settle back during IV.
+export function leafCutoff(base, bar) {
+  const section = bar / barsPerSection
+  const mix = clamp(Math.min(section - 1, 4 - section))
+  return base + Math.round((12000 - base) * mix / 50) * 50
+}

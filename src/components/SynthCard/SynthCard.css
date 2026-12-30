@@ -32,7 +32,7 @@
   z-index: 3;
   pointer-events: none;
   border-radius: inherit;
-  background: url('../../img/texture.png') center top / 100cqw auto repeat-y;
+  background: url('../../img/optimized/texture.webp') center top / 100cqw auto repeat-y;
   mix-blend-mode: overlay;
   opacity: var(--card-texture-opacity);
 }

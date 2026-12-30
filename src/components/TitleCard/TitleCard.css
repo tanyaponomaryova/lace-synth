@@ -20,11 +20,11 @@
 }
 
 .TitleCard::before {
-  background-image: url('../../img/clip-back.png');
+  background-image: url('../../img/optimized/clip-back.webp');
 }
 .TitleCard::after {
   z-index: 2;
-  background-image: url('../../img/clip-front.png');
+  background-image: url('../../img/optimized/clip-front.webp');
 }
 
 .title-page {
@@ -32,7 +32,7 @@
   aspect-ratio: 538 / 678;
   background: var(--title-paper);
   backdrop-filter: blur(3px);
-  --paper-texture: url('../../img/texture-3.jpg');
+  --paper-texture: url('../../img/optimized/texture-3.webp');
   background-size: cover;
 }
 

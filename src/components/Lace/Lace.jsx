@@ -9,18 +9,25 @@ export default function Lace({ player }) {
 
   useLayoutEffect(() => {
     const element = canvas.current
+    const host = element.parentElement
     const ink = getComputedStyle(element).getPropertyValue('--lace-thread').trim()
     const state = drawing.current
     let request
 
     function paint() {
       const steps = player.weaving.advance(player.context?.rawContext.currentTime ?? 0)
+      const offset = player.weaving.offset
       if (state.history !== steps) {
         state.history = steps
-        state.drawn = 0
-        state.fabric = createFabric(element, ink)
+        state.drawn = offset
+        state.fabric = createFabric(element, ink, offset)
       }
-      while (state.drawn < steps.length) state.fabric.stitch(steps[state.drawn++])
+      while (state.drawn < offset + steps.length) state.fabric.stitch(steps[state.drawn++ - offset])
+      player.weaving.discardBefore(state.fabric.discardBefore)
+      if (state.drawn) {
+        const elapsed = player.elapsed()
+        state.fabric.scroll(elapsed % 1)
+      }
     }
 
     function animate() {
@@ -28,13 +35,13 @@ export default function Lace({ player }) {
       if (status === 'playing') request = requestAnimationFrame(animate)
     }
     const observer = new ResizeObserver(() => {
-      if (element.clientWidth === state.width && element.clientHeight === state.height) return
-      state.width = element.clientWidth
-      state.height = element.clientHeight
+      if (host.clientWidth === state.width && host.clientHeight === state.height) return
+      state.width = host.clientWidth
+      state.height = host.clientHeight
       state.history = null
       paint()
     })
-    observer.observe(element)
+    observer.observe(host)
     animate()
     return () => {
       observer.disconnect()
@@ -42,5 +49,5 @@ export default function Lace({ player }) {
     }
   }, [player, status])
 
-  return <canvas className="Lace" ref={canvas} aria-hidden="true" />
+  return <div className="Lace" aria-hidden="true"><canvas ref={canvas} /></div>
 }

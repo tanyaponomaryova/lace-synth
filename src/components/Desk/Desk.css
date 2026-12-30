@@ -23,6 +23,16 @@
   transition: transform 0.28s ease-out;
 }
 
+/* Follow the tab and perforations without outlining their bounding boxes. */
+.desk-card:not([data-id="title"]) .desk-sheet {
+  filter: drop-shadow(var(--paper-shadow));
+}
+
+/* A filter on the cover's parent would block its backdrop blur. */
+.desk-card[data-id="title"] .desk-sheet {
+  box-shadow: var(--paper-shadow);
+}
+
 .desk-card[data-placed] { transition: transform 0.23s cubic-bezier(.15, .7, .25, 1); }
 .desk-card[data-dragging] { transition: none; }
 .desk-card[data-dragging],
