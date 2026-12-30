@@ -1,24 +1,29 @@
 :root {
   --title-paper: rgb(255 255 255 / 60%);
   --title-ink: #fff;
-  --master-paper: #ecebea;
-  --master-ink: #686767;
-  --master-pink: #f984c5;
-  --master-active: #b6337d;
-  --master-grid: #f9cde6;
-  --master-pad: #fff;
+  --master-paper: #e3e3e3;
+  --master-ink: #919191;
+  --master-pink: #919191;
+  --master-active: #b7c2d0;
+  --master-grid: #919191;
+  --master-pad: #b7c2d0;
+
   --lace-thread: #fffaf0;
   --color-studio: #2b2b2b;
   --studio-ink: #fff;
-  --stems-background: #E3E3E3;
-  --stems-ink: #919191;
-  --stems-accent: #B7C2D0;
-  --leaves-background: #2B3913;
-  --leaves-ink: #F6FFD4;
-  --leaves-accent: #C7D779;
+
+  --stems-background: #e8fa8f;
+  --stems-ink: #2b3913;
+  --stems-accent: #bdd34d;
+
+  --leaves-background: #2b3913;
+  --leaves-ink: #f6ffd4;
+  --leaves-accent: #c7d779;
+
   --flowers-background: #f5adcf;
   --flowers-ink: #68354e;
   --flowers-accent: #f66fb1;
+
   --color-background: #e4e4e4;
   --color-control: #919191;
   --color-focus: #687c99;

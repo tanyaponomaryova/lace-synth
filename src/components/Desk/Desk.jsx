@@ -63,11 +63,15 @@ export default function Desk({ items }) {
             scale: geometry.home.scale
           }
           return (
-            <div key={id} className="desk-card" data-id={id} data-docked={docked || undefined}
+            <div key={id} className="desk-card" data-id={id}
+              data-range-x={geometry?.rangeX} data-range-y={geometry?.rangeY}
+              data-placed={typeof position === 'object' || undefined}
+              data-docked={docked || undefined}
               style={target ? {
                 '--lift': -geometry.lift + 'px',
-                '--layer': layer < 0 ? items.length - i : items.length + layer + 1,
-                transform: `translate(${target.x}px, ${target.y}px) scale(${target.scale}) rotate(${target.angle ?? 0}deg)`
+                '--tilt': (target.angle ?? 0) + 'deg',
+                '--layer': layer < 0 ? geometry.layer : items.length + layer + 1,
+                transform: `translate(${target.x}px, ${target.y}px) scale(${target.scale})`
               } : { visibility: 'hidden' }}
               onClick={event => {
                 if (docked) {
@@ -77,7 +81,7 @@ export default function Desk({ items }) {
                   place(id, 'dock')
                 }
               }}>
-              <div inert={docked}>{content}</div>
+              <div className="desk-sheet" inert={docked}>{content}</div>
               {docked && <button className="restore-card" type="button" aria-label={'Развернуть ' + title} />}
             </div>
           )

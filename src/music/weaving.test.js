@@ -1,7 +1,8 @@
 import { test, expect } from 'bun:test'
 import { captureStep, Weaving } from './weaving.js'
 import { createScore, totalSteps } from './composition.js'
-import { createPattern, height } from '../components/Lace/pattern.js'
+import { createFabric } from '../components/Lace/fabric.js'
+import { createPattern, gridSize, phraseShape } from '../components/Lace/pattern.js'
 import { Timeline, effectPosition } from './arrangement.js'
 
 function instrument() {
@@ -70,13 +71,13 @@ test('a complete performance fits both phone and landscape grids and replays ide
   const player = instrument()
   const beats = Array.from({ length: totalSteps }, (_, i) =>
     captureStep(player, Math.floor(i / 16), i % 16, i))
-  for (const width of [118, 480]) {
+  for (const { width, height } of [gridSize(390, 844), gridSize(1536, 696)]) {
     function render() {
       const cells = new Uint8Array(width * height)
       const grow = createPattern(width, (x, y) => {
         if (x < 0 || x >= width || y < 0 || y >= height) throw Error('outside mesh')
         cells[width * y + x] = 1
-      })
+      }, height)
       beats.forEach(grow)
       return cells
     }
@@ -84,4 +85,32 @@ test('a complete performance fits both phone and landscape grids and replays ide
     expect(cells.includes(1)).toBe(true)
     expect(render()).toEqual(cells)
   }
+})
+
+test('pitch selects the flower chart, spread, register and direction shape the bloom', () => {
+  const shape = (...pitches) => phraseShape(pitches.map(pitch => ({ pitch })))
+  expect(shape()).toBeNull()
+  expect(shape('B4', 'D5').type).not.toBe(shape('D5', 'B4').type)
+  expect(shape('D5', 'D6').width).toBeGreaterThan(shape('D5', 'E5').width)
+  expect(shape('B5', 'D6').weight).toBeLessThan(shape('B4', 'D5').weight)
+  expect(shape('D5', 'A5').tilt).toBe(-shape('A5', 'D5').tilt)
+})
+
+test('the advancing mesh draws every edge exactly once, including under early motifs', () => {
+  const player = instrument()
+  let edges = 0, lines = 0
+  const context = {
+    beginPath() { lines = 0 },
+    lineTo() { lines++ },
+    stroke() { edges += lines },
+    moveTo() {}, closePath() {}, fill() {}, setTransform() {}
+  }
+  const canvas = { clientWidth: 1024, clientHeight: 640, getContext: () => context }
+  const { width, height } = gridSize(canvas.clientWidth, canvas.clientHeight)
+  const fabric = createFabric(canvas, 'white')
+  expect(edges).toBe(0)
+  for (let i = 0; i < totalSteps; i++) {
+    fabric.stitch(captureStep(player, Math.floor(i / 16), i % 16, i))
+  }
+  expect(edges).toBe(width * (height + 1) + height * (width + 1))
 })

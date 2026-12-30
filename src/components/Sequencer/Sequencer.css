@@ -13,7 +13,7 @@
   align-items: center;
   display: flex;
   justify-content: flex-end;
-  padding: 1.5cqw 4cqw 0 5.5cqw;
+  padding: 1.5cqw 4cqw 0 6.5cqw;
 }
 .seq-grid {
   position: relative;
@@ -88,7 +88,8 @@
 .seq-bar {
   top: -0.2cqw;
   bottom: -0.2cqw;
-  width: var(--grid-accent-width);
+  width: var(--card-grid-accent-width);
+  width: 2px;
   border-radius: 1cqw;
   transform: translateX(-50%);
   background: currentColor;

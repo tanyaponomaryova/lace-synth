@@ -18,6 +18,12 @@
   z-index: var(--layer);
 }
 
+.desk-sheet {
+  transform: rotate(var(--tilt));
+  transition: transform 0.28s ease-out;
+}
+
+.desk-card[data-placed] { transition: transform 0.23s cubic-bezier(.15, .7, .25, 1); }
 .desk-card[data-dragging] { transition: none; }
 .desk-card[data-dragging],
 .desk-card[data-dragging] * { cursor: grabbing; }
@@ -26,9 +32,8 @@
 .voices .card-toggle { cursor: pointer; }
 
 /* Pass clicks in the empty space beside a tab to the paper behind it. */
-.desk-card:has(.SynthCard),
-.desk-card[data-docked] { pointer-events: none; }
-.desk-card:not([data-docked]) :is(.card-tab, .card-panel) { pointer-events: auto; }
+.desk-card { pointer-events: none; }
+.desk-card:not([data-docked]) :is(.TitleCard, .MasterCard, .card-tab, .card-panel) { pointer-events: auto; }
 
 .sheet-toggle {
   position: absolute;
@@ -116,6 +121,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .desk-card { transition: none; }
+  .desk-card, .desk-card[data-placed], .desk-sheet { transition: none; }
   .restore-card { animation: none; }
 }

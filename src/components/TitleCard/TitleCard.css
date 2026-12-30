@@ -1,13 +1,44 @@
 .TitleCard {
+  position: relative;
+  isolation: isolate;
   container-type: inline-size;
   color: var(--title-ink);
 }
 
+/* A shared frame registers the two halves on opposite sides of the paper. */
+.TitleCard::before,
+.TitleCard::after {
+  content: '';
+  position: absolute;
+  top: 26%;
+  right: -9.5%;
+  width: 32%;
+  rotate: 5deg;
+  aspect-ratio: 154 / 232;
+  background: center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.TitleCard::before {
+  background-image: url('../../img/clip-back.png');
+}
+.TitleCard::after {
+  z-index: 2;
+  background-image: url('../../img/clip-front.png');
+}
+
 .title-page {
+  z-index: 1;
   aspect-ratio: 538 / 678;
   background: var(--title-paper);
-  backdrop-filter: blur(11px);
+  backdrop-filter: blur(3px);
   --paper-texture: url('../../img/texture-3.jpg');
+  background-size: cover;
+}
+
+.title-page .sheet-toggle {
+  padding: 5cqw 4cqw;
+  margin: -3cqw;
 }
 
 .title-page .Ornament {
@@ -23,7 +54,9 @@
   position: absolute;
   inset: 44cqw 0 auto;
   margin: 0;
-  font: 400 var(--title-name-size)/0.82 Sexsmith, monospace;
+  font:
+    400 var(--title-name-size)/0.82 Sexsmith,
+    monospace;
   letter-spacing: -0.02em;
 }
 
@@ -41,5 +74,7 @@
   inset: auto 3% 3.8cqw 5%;
   display: flex;
   justify-content: space-between;
-  font: var(--title-credit-size)/1 Monoid, monospace;
+  font:
+    var(--title-credit-size)/1 Monoid,
+    monospace;
 }

@@ -1,3 +1,5 @@
+import { localPointer } from '../Desk/pointer.js';
+
 export const thumbSize = 0.15;
 export const clamp = (value) => Math.max(0, Math.min(1, value));
 
@@ -26,9 +28,10 @@ function fraction(position, count) {
 }
 
 export function pointerPosition(event, rect, offset, columns = 8, rows = 8) {
+  const { x, y } = localPointer(event, rect, offset);
   return {
-    x: fraction((event.clientX - offset.x - rect.left) / rect.width, columns),
-    y: fraction((rect.bottom - event.clientY + offset.y) / rect.height, rows),
+    x: fraction(x, columns),
+    y: fraction(1 - y, rows),
   };
 }
 

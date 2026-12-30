@@ -1,3 +1,4 @@
+import { localPointer } from '../Desk/pointer.js'
 import ClearButton from '../ClearButton/ClearButton.jsx'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { STEPS, pitches, edit, noteAt } from './pattern.js'
@@ -50,7 +51,7 @@ export default function Sequencer({ notes, onChange, currentStep, playhead, barL
     if (!d || d.id !== e.pointerId) return
     const box = e.currentTarget.getBoundingClientRect()
     const end = Math.max(0, Math.min(STEPS - 1,
-      Math.floor((e.clientX - box.left) / box.width * STEPS)))
+      Math.floor(localPointer(e, box).x * STEPS)))
     d.moved ||= end !== d.down
     const result = edit(d.notes, d.pitch, d.down, end, d.moved)
     if (finish) {

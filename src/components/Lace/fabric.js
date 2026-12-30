@@ -1,18 +1,21 @@
-import { createPattern, height } from './pattern.js'
+import { totalSteps } from '../../music/composition.js'
+import { createPattern, gridSize } from './pattern.js'
 
 // The same grid vertices are used for both mesh lines and solid stitches.
 // Once a vertex has been placed its position is fixed, even across a knob change.
 export function createFabric(canvas, ink) {
-  const ratio = Math.min(2, window.devicePixelRatio || 1)
-  canvas.width = Math.round(canvas.clientWidth * ratio)
-  canvas.height = Math.round(canvas.clientHeight * ratio)
-  const width = Math.max(32, Math.round(height * canvas.width / canvas.height))
+  const ratio = Math.min(2, globalThis.devicePixelRatio || 1)
+  canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio))
+  canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio))
+  const { width, height } = gridSize(canvas.width, canvas.height)
   const sx = canvas.width / width, sy = canvas.height / height
   const ctx = canvas.getContext('2d')
   ctx.setTransform(sx, 0, 0, -sy, 0, canvas.height)
   ctx.strokeStyle = ctx.fillStyle = ink
+  ctx.lineWidth = Math.min(0.22, 0.55 * ratio / sx)
   const vertices = new Array((width + 1) * (height + 1))
   const filled = new Uint8Array(width * height)
+  const front = new Uint16Array(width)
   let index = 0, amplitude, opacity, energy = 0
 
   function vertex(x, y) {
@@ -26,13 +29,43 @@ export function createFabric(canvas, ink) {
     ]
   }
 
-  function fill(x, y) {
+  // A curling stem can reach above the current row. Extend the mesh under
+  // its tip as we go. The next pass skips all edges already woven here.
+  function extend(x, target) {
+    for (let y = front[x]; y < target; y++) {
+      if (y === 0) {
+        ctx.moveTo(...vertex(x, 0))
+        ctx.lineTo(...vertex(x + 1, 0))
+      }
+      ctx.moveTo(...vertex(x, y + 1))
+      ctx.lineTo(...vertex(x + 1, y + 1))
+      if (x === width - 1 || front[x + 1] <= y) ctx.lineTo(...vertex(x + 1, y))
+      if (x === 0 || front[x - 1] <= y) {
+        ctx.moveTo(...vertex(x, y))
+        ctx.lineTo(...vertex(x, y + 1))
+      }
+      front[x]++
+    }
+  }
+
+  const marks = []
+  function mark(x, y) {
     const key = width * y + x
     if (filled[key]) return
     filled[key] = 1
-    ctx.globalAlpha = opacity
-    ctx.beginPath()
-    // Leave a narrow gutter so individual squares stay visible inside a rose.
+    marks.push(key)
+    if (front[x] > y) return
+    extend(x, y + 1)
+    for (const dir of [-1, 1]) {
+      for (let i = x + dir, h = y; i >= 8 && i < width - 8 && h > front[i]; i += dir, h--) {
+        extend(i, h)
+      }
+    }
+  }
+  const grow = createPattern(width, mark, height)
+
+  function fill(x, y) {
+    // Inset the stitches slightly, like the squares on a filet chart.
     const corners = [vertex(x, y), vertex(x + 1, y), vertex(x + 1, y + 1), vertex(x, y + 1)]
     for (let i = 0; i < 4; i++) {
       const [a, b] = corners[i]
@@ -42,54 +75,41 @@ export function createFabric(canvas, ink) {
       else ctx.lineTo(u, v)
     }
     ctx.closePath()
-    ctx.fill()
-  }
-  const grow = createPattern(width, fill)
-
-  function mesh(row, start, end) {
-    ctx.beginPath()
-    for (let x = start; x < end; x++) {
-      if (row === 0) {
-        ctx.moveTo(...vertex(x, row))
-        ctx.lineTo(...vertex(x + 1, row))
-      }
-      ctx.moveTo(...vertex(x, row))
-      ctx.lineTo(...vertex(x, row + 1))
-      ctx.lineTo(...vertex(x + 1, row + 1))
-    }
-    if (end === width) {
-      ctx.moveTo(...vertex(width, row))
-      ctx.lineTo(...vertex(width, row + 1))
-    }
-    ctx.lineWidth = Math.min(0.22, 0.55 * ratio / sx)
-    ctx.globalAlpha = opacity * 0.42
-    ctx.stroke()
   }
 
-  function edging(row, start, end) {
-    // Mirrored filet diamonds. The combined dynamics fill their interiors.
+  function weave(i) {
+    const row = Math.floor(i / width)
+    const x = row % 2 ? width - 1 - i % width : i % width
+    extend(x, row + 1)
+    // Mirrored filet diamonds. Combined dynamics fill their interiors.
     const inset = Math.abs(row % 12 - 6)
-    for (let x = start; x < end; x++) {
-      const col = Math.min(x, width - x - 1)
-      if (row === 0 || row === height - 1 || col === 0 ||
-          col === 1 + inset || col === 7 - inset ||
-          (col >= 2 && col <= 6 && Math.abs(4 - col) + Math.abs(3 - inset) <= energy * 5)) {
-        fill(x, row)
-      }
+    const col = Math.min(x, width - x - 1)
+    if (row === 0 || row === height - 1 || col === 0 ||
+        col === 1 + inset || col === 7 - inset ||
+        (col >= 2 && col <= 6 && Math.abs(4 - col) + Math.abs(3 - inset) <= energy * 5)) {
+      mark(x, row)
     }
   }
 
+  const cellsPerStep = width * height / totalSteps
   return {
     stitch(beat) {
       amplitude = 0.78 * beat.vibrato / 100
       opacity = Math.max(0, 1 + beat.volume / 60)
       energy = energy * 0.78 + beat.energy * 0.22
-      const row = Math.floor(index / 4)
-      const part = row % 2 ? 3 - index % 4 : index % 4
-      const start = Math.round(width * part / 4), end = Math.round(width * (part + 1) / 4)
-      mesh(row, start, end)
-      edging(row, start, end)
+      const start = Math.round(index * cellsPerStep)
+      const end = Math.round((index + 1) * cellsPerStep)
+      ctx.beginPath()
+      for (let i = start; i < end; i++) weave(i)
       grow(beat)
+      ctx.globalAlpha = opacity * 0.42
+      ctx.stroke()
+
+      ctx.beginPath()
+      for (const key of marks) fill(key % width, Math.floor(key / width))
+      ctx.globalAlpha = opacity
+      ctx.fill()
+      marks.length = 0
       index++
     }
   }

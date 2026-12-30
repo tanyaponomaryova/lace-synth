@@ -16,8 +16,11 @@
   background: transparent;
   cursor: pointer;
   text-align: left;
-  font: var(--master-copy-size)/1.26 Monoid, monospace;
-  text-transform: uppercase;
+  font:
+    var(--master-copy-size)/1.26 Monoid,
+    monospace;
+  letter-spacing: var(--letter-spacing);
+  /* text-transform: uppercase; */
 }
 
 .ProgressBar button::before,
@@ -30,7 +33,9 @@
   background: var(--master-pink);
 }
 
-.ProgressBar button::before { top: 0; }
+.ProgressBar button::before {
+  top: 0;
+}
 
 /* Leave room to tap on either side of the line itself. */
 .ProgressBar button::after {
@@ -39,9 +44,13 @@
   inset: 0 auto 0 -4cqw;
   width: 8cqw;
 }
-.ProgressBar::after { bottom: 0; }
+.ProgressBar::after {
+  bottom: 0;
+}
 .part-number {
-  font: 400 var(--master-part-size)/1.1 Sexsmith, monospace;
+  font:
+    400 var(--master-part-size)/1.1 Sexsmith,
+    monospace;
   text-transform: none;
   margin-bottom: 0.9cqw;
 }
@@ -52,12 +61,19 @@
   margin-bottom: 0.4cqw;
 }
 
-.part-caption { text-wrap: pretty; }
-.part-cue { margin-top: 1cqw; color: var(--master-active); }
+.part-caption {
+  text-wrap: pretty;
+}
+.part-cue {
+  margin-top: 1cqw;
+  color: var(--master-active);
+}
 .ProgressBar button:is([aria-current], [data-pending], :hover) .part-number {
   color: var(--master-active);
 }
-.ProgressBar button[aria-current] strong { color: var(--master-active); }
+.ProgressBar button[aria-current] strong {
+  color: var(--master-active);
+}
 .part-marker {
   position: absolute;
   left: 0;

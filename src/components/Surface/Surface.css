@@ -116,14 +116,14 @@
   left: 0;
   top: 0;
   width: 100%;
-  height: var(--grid-accent-width);
+  height: var(--card-grid-accent-width);
   transform: translateY(-50%);
 }
 
 .surface-guides::after {
   bottom: 0;
   right: 0;
-  width: var(--grid-accent-width);
+  width: var(--card-grid-accent-width);
   height: 100%;
   transform: translateX(50%);
 }
